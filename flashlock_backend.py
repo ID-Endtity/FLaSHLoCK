@@ -133,6 +133,26 @@ def has_marker():
     return os.path.exists(os.path.join(app_dir(), MARKER_FILE))
 
 
+def secure_delete(path):
+    """Перезаписывает файл случайным мусором, затем удаляет его.
+
+    Обычный os.remove только убирает запись из каталога — байты остаются на
+    диске, и их можно восстановить программами-реаниматорами. Перезапись
+    уничтожает оригинальное содержимое перед удалением.
+
+    Честная оговорка: на SSD и флешках это не даёт жёсткой гарантии —
+    контроллер (wear leveling) может записать мусор в другую ячейку, а старые
+    данные оставить лежать. На HDD работает надёжно.
+    """
+    try:
+        with open(path, "r+b") as file:
+            length = os.path.getsize(path)
+            file.write(os.urandom(length))
+    except OSError:
+        pass  # если перезаписать не вышло — ниже просто удалим
+    os.remove(path)
+
+
 def make_payload(path):
     """Собирает метаданные и содержимое файла в словарь перед шифрованием.
 
@@ -188,11 +208,11 @@ def encrypt_folder(folder, key):
             # Сериализуем метаданные + содержимое в JSON и шифруем целиком.
             payload_bytes = json.dumps(payload).encode("utf-8")
             encrypted_data = cipher.encrypt(payload_bytes)
-            # Пишем новый файл полностью, затем удаляем оригинал
-            # (правило «сначала записать — потом удалить», чтобы не потерять данные).
+            # Пишем новый файл полностью, затем перезаписываем оригинал мусором
+            # и удаляем его (правило «сначала записать — потом удалить»).
             with open(os.path.join(root, encrypted_name + ".enc"), "wb") as file:
                 file.write(encrypted_data)
-            os.remove(path)
+            secure_delete(path)
             count += 1
     return count
 
