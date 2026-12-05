@@ -6,6 +6,7 @@ Run with:  pytest test_backend.py -v
 import importlib.util
 import os
 import stat
+from pathlib import Path
 
 import pytest
 
@@ -94,6 +95,34 @@ def test_filename_is_hidden(d):
     names = os.listdir(d)
     assert "secret.txt" not in names
     assert any(name.endswith(".enc") for name in names)
+
+
+def test_nested_and_empty_folders_round_trip(d):
+    root = Path(d)
+    nested = root / "Документы" / "Archive"
+    nested.mkdir(parents=True)
+    (nested / "secret.txt").write_bytes(b"nested data")
+    (root / "Empty").mkdir()
+
+    assert backend.encrypt("password123")[0]
+    assert not (root / "Документы").exists()
+    assert not (root / "Empty").exists()
+    encrypted_dirs = set(root.rglob("*.dir.enc"))
+    assert len(encrypted_dirs) == 3
+    assert backend.encrypt("password123")[0]
+    assert set(root.rglob("*.dir.enc")) == encrypted_dirs
+
+    assert backend.decrypt("password123")[0]
+    assert (nested / "secret.txt").read_bytes() == b"nested data"
+    assert (root / "Empty").is_dir()
+
+
+def test_reset_blocked_while_only_empty_folder_is_encrypted(d):
+    (Path(d) / "Empty").mkdir()
+    assert backend.encrypt("password123")[0]
+    assert not backend.reset_password()[0]
+    assert backend.decrypt("password123")[0]
+    assert backend.reset_password()[0]
 
 
 def test_hidden_files_skipped(d):
