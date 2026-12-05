@@ -144,6 +144,9 @@ def secure_delete(path):
     контроллер (wear leveling) может записать мусор в другую ячейку, а старые
     данные оставить лежать. На HDD работает надёжно.
     """
+    if os.path.islink(path):
+        os.remove(path)
+        return
     try:
         with open(path, "r+b") as file:
             length = os.path.getsize(path)
@@ -182,7 +185,7 @@ def restore_payload(root, original_name, payload):
     if payload["type"] == "symlink":
         os.symlink(payload["target"], target_path)
         return
-    with open(target_path, "wb") as file:
+    with open(target_path, "xb") as file:
         file.write(base64.b64decode(payload["data"]))
     # Время ставим до chmod — чтобы потом снятие прав на запись не помешало.
     os.utime(target_path, (payload["atime"], payload["mtime"]))
@@ -210,7 +213,7 @@ def encrypt_folder(folder, key):
             encrypted_data = cipher.encrypt(payload_bytes)
             # Пишем новый файл полностью, затем перезаписываем оригинал мусором
             # и удаляем его (правило «сначала записать — потом удалить»).
-            with open(os.path.join(root, encrypted_name + ".enc"), "wb") as file:
+            with open(os.path.join(root, encrypted_name + ".enc"), "xb") as file:
                 file.write(encrypted_data)
             secure_delete(path)
             count += 1
