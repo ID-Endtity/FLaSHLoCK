@@ -217,7 +217,21 @@ def encrypt_folder(folder, key):
     count = 0  # сколько файлов зашифровано
     for root, dirs, files in os.walk(folder):
         # Не заходим в скрытые папки (.venv, .git, .Trashes...) и в .app.
-        dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(".app")]
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        for name in dirs[:]:
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                dirs.remove(name)
+                files.append(name)
+                continue
+            if decode_directory_name(cipher, name) is not None:
+                continue
+            encrypted_name = cipher.encrypt(name.encode("utf-8")).decode("ascii") + DIRECTORY_SUFFIX
+            destination = os.path.join(root, encrypted_name)
+            if os.path.lexists(destination):
+                raise FileExistsError(destination)
+            os.rename(path, destination)
+            dirs[dirs.index(name)] = encrypted_name
         for name in files:
             # Пропускаем скрытые файлы, уже зашифрованные (.enc) и защищённые.
             if name.startswith(".") or name.endswith(".enc") or name in PROTECTED_NAMES:
@@ -246,7 +260,20 @@ def decrypt_folder(folder, key):
     """
     cipher = Fernet(key)
     count = 0  # сколько файлов расшифровано
-    for root, _, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        for index, name in enumerate(dirs):
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                continue
+            original_name = decode_directory_name(cipher, name)
+            if original_name is None:
+                continue
+            destination = os.path.join(root, original_name)
+            if os.path.lexists(destination):
+                raise FileExistsError(destination)
+            os.rename(path, destination)
+            dirs[index] = original_name
         for name in files:
             if not name.endswith(".enc"):
                 continue
@@ -332,7 +359,9 @@ def has_encrypted_files():
     """Возвращает True, если в папке ещё есть зашифрованные .enc-файлы."""
     folder = app_dir()
     for root, dirs, files in os.walk(folder):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(".app")]
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        if any(name.endswith(DIRECTORY_SUFFIX) for name in dirs):
+            return True
         for name in files:
             if name.endswith(".enc"):
                 return True
