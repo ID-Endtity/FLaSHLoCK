@@ -16,6 +16,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 SALT_FILE = ".flashlock_salt"      # файл с солью (16 случайных байт)
 MARKER_FILE = ".flashlock_marker"  # файл-маркер для проверки пароля
+DIRECTORY_SUFFIX = ".dir.enc"
 MARKER_MSG = b"flashlock-v1"       # фиксированная строка, из которой считается маркер
 ITERATIONS = 200_000               # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 
@@ -190,6 +191,24 @@ def restore_payload(root, original_name, payload):
     # Время ставим до chmod — чтобы потом снятие прав на запись не помешало.
     os.utime(target_path, (payload["atime"], payload["mtime"]))
     os.chmod(target_path, payload["mode"])
+
+
+def visible_directory(name):
+    return not name.startswith(".") and not name.endswith(".app")
+
+
+def decode_directory_name(cipher, name):
+    if not name.endswith(DIRECTORY_SUFFIX):
+        return None
+    try:
+        original_name = cipher.decrypt(name[:-len(DIRECTORY_SUFFIX)].encode("ascii")).decode("utf-8")
+    except (InvalidToken, UnicodeError):
+        return None
+    if (original_name in ("", ".", "..") or "\0" in original_name
+            or os.path.basename(original_name) != original_name
+            or os.path.splitdrive(original_name)[0]):
+        raise ValueError(f"Invalid encrypted directory name: {name}")
+    return original_name
 
 
 def encrypt_folder(folder, key):
