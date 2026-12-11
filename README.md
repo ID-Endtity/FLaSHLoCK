@@ -18,7 +18,10 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
   is never stored.
 - **Remembered across restarts** — the program detects the marker and asks for
   the existing password instead of setting a new one.
-- **Password reset** — resets the password to empty (removes the marker and
+- **Password management** — the Change Password button opens a choice between
+  Change and Reset. Both actions require decrypting the files first.
+- **Password change** — checks the current password and saves a new one.
+- **Password reset** — removes the saved password configuration (marker and
   salt), after the files have been decrypted.
 - **Metadata preserved** — file permissions and symbolic links are restored
   after decryption.
@@ -53,10 +56,31 @@ python flashlock_frontend.py
 Press **Encrypt**, type a password (8+ chars; twice the first time), then
 **Decrypt** with the same password.
 
+## Change or reset the password
+
+1. Click **Decrypt** and enter the current password. Wait for successful decryption.
+2. Click **Change Password** to open **Change / Reset**.
+3. Choose **Change** to enter the current password, a new password of at least
+   8 characters, and the new password again. The new password must differ from
+   the current one. Click **Change password** or press Enter to submit.
+4. After a successful change, files remain decrypted. Click **Encrypt** separately
+   and use the new password to protect them again.
+
+**Reset** asks for confirmation and removes the marker and salt only when no
+encrypted files remain. The next Encrypt operation asks you to set a password
+again. Reset does not recover a forgotten password or decrypt files.
+**Cancel** closes the dialog without changing the password.
+
+The interface checks that the new password and its confirmation match. The
+backend independently verifies the current password, new password policy, and
+absence of `.enc` files. It writes the replacement marker to a temporary file
+before replacing the existing marker; a failed replacement leaves the old marker
+available. The existing salt is retained during a password change.
+
 ## Run the tests
 
 ```bash
-pytest test_backend.py -v
+pytest test_backend.py test_password_change.py -v
 ```
 
 ## Build a standalone app (optional)
@@ -77,3 +101,10 @@ pyinstaller --windowed --name flashlock flashlock_frontend.py
 - A forgotten password means the data is unrecoverable.
 - Folder names stay visible (only file names are encrypted); the directory
   structure is not hidden.
+
+The original `test_permissions_preserved` checks Unix mode `0755`, which is not
+represented the same way on Windows. To run the other backend tests on Windows:
+
+```bash
+pytest test_backend.py test_password_change.py -v -k "not test_permissions_preserved"
+```
