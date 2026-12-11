@@ -14,12 +14,11 @@ class App:
         self.menu()
 
     def menu(self):
-        tk.Label(self.root, text=f"Working in directory: {self.folder}", justify="center").pack(pady=10)
+        tk.Label(self.root, text=f"Working in directory: {self.folder}", justify="center",
+                 wraplength=460).pack(pady=10)
         tk.Button(self.root, text="🔒 Encrypt", width=24, command=self.encr).pack(pady=5)
         tk.Button(self.root, text="🔓 Decrypt", width=24, command=lambda: self.check(type=2)).pack(pady=5)
-        # ===== RESET PASSWORD — закомментируй эту строку, чтобы отключить кнопку =====
-        tk.Button(self.root, text="🔑 Reset Password", width=24, command=self.reset_pwd).pack(pady=5)
-        # ==================================================================================
+        tk.Button(self.root, text="🔑 Change Password", width=24, command=self.password_menu).pack(pady=5)
         tk.Button(self.root, text="Exit", width=24, command=self.root.destroy).pack(pady=5)
 
     def encr(self):
@@ -110,12 +109,34 @@ class App:
         ok, message = flashlock_backend.encrypt(entered) if type == 1 else flashlock_backend.decrypt(entered)
         self.show_result(ok, message)
 
-    # ==================== RESET PASSWORD (закомментируй, чтобы отключить) ====================
-    def reset_pwd(self):
+    def password_menu(self):
+        if not flashlock_backend.has_marker():
+            messagebox.showerror("Error", "No password set yet. Click Encrypt first.")
+            return
+        window = tk.Toplevel(self.root)
+        window.title("Password options")
+        window.transient(self.root)
+        window.grab_set()
+        tk.Label(window, text="Choose a password action:").pack(padx=25, pady=12)
+        tk.Label(window, text="Decrypt your files before either action.").pack(padx=25, pady=5)
+        tk.Button(window, text="Change — set a new password", width=35,
+                  state=tk.DISABLED).pack(padx=25, pady=5)
+        tk.Button(window, text="Reset — remove the password", width=35,
+                  command=lambda: self.reset_pwd(window)).pack(padx=25, pady=5)
+        tk.Button(window, text="Cancel", command=window.destroy).pack(pady=12)
+
+
+    def reset_pwd(self, menu_window=None):
         if not flashlock_backend.has_marker():
             messagebox.showerror("Error", "No password set yet.")
             return
+        if not messagebox.askyesno("Reset password", "Remove the current password?\n"
+                                   "This does not recover a forgotten password or decrypt files.",
+                                   parent=menu_window or self.root):
+            return
         ok, message = flashlock_backend.reset_password()
+        if ok and menu_window is not None:
+            menu_window.destroy()
         self.show_result(ok, message)
     # ==========================================================================================
 
