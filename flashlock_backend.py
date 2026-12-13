@@ -11,6 +11,7 @@ import json
 import os
 import stat
 import sys
+import tempfile
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -366,6 +367,47 @@ def has_encrypted_files():
             if name.endswith(".enc"):
                 return True
     return False
+
+
+def change_password(current_password, new_password):
+    """Change the password after decryption, without touching user files."""
+    folder = app_dir()
+    temporary_path = None
+    try:
+        salt_path = os.path.join(folder, SALT_FILE)
+        marker_path = os.path.join(folder, MARKER_FILE)
+        if not os.path.exists(salt_path) or not os.path.exists(marker_path):
+            return False, "No password set yet, or password metadata is missing."
+        with open(salt_path, "rb") as file:
+            salt = file.read()
+        old_key = derive_key(current_password, salt)
+        if not check_marker(folder, old_key):
+            return False, "Wrong current password."
+        if len(new_password) < 8:
+            return False, "Use at least 8 characters for the new password."
+        if current_password == new_password:
+            return False, "Choose a password different from the current password."
+        if has_encrypted_files():
+            return False, "Decrypt your files first — some files are still encrypted."
+        new_key = derive_key(new_password, salt)
+        # Keep the existing marker until the replacement has been fully written.
+        with tempfile.NamedTemporaryFile(mode="wb", dir=folder,
+                                         prefix=".flashlock_change_", delete=False) as file:
+            temporary_path = file.name
+            file.write(make_marker(new_key))
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary_path, marker_path)
+        temporary_path = None
+        return True, "Password changed. Your files remain decrypted."
+    except Exception as e:
+        return False, f"Error: {e}"
+    finally:
+        if temporary_path is not None:
+            try:
+                os.remove(temporary_path)
+            except OSError:
+                pass
 
 
 def reset_password():
