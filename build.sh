@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds FlashLock.app as a symlink-free (portable) bundle.
+# Builds a console-enabled FlashLock.app as a symlink-free (portable) bundle.
 #
 # Why this exists: PyInstaller's onedir .app contains symlinks (inside
 # Python.framework). Those work on APFS but break on FAT32/exFAT — so copying
@@ -12,14 +12,14 @@
 set -euo pipefail
 
 NAME="FlashLock"
-ENTRY="flashlock_frontend.py"
+ENTRY="flashlock_cli.py"
 PYINSTALLER="${PYINSTALLER:-$HOME/FlashLock/.venv/bin/pyinstaller}"
 
 echo "==> 1/4 Cleaning previous build"
 rm -rf build dist "$NAME.spec"
 
 echo "==> 2/4 Building $NAME.app"
-"$PYINSTALLER" --windowed --name "$NAME" "$ENTRY"
+"$PYINSTALLER" --name "$NAME" "$ENTRY"
 
 echo "==> 3/4 Resolving symlinks (portable bundle)"
 cp -RL "dist/$NAME.app" "dist/${NAME}-portable.app"

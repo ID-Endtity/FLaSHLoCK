@@ -1,0 +1,4 @@
+Test checklist:
+1. Encrypt the sample files.
+2. Confirm their names are hidden.
+3. Decrypt and check that the contents return.

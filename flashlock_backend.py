@@ -20,14 +20,20 @@ MARKER_FILE = ".flashlock_marker"  # файл-маркер для проверк
 MARKER_MSG = b"flashlock-v1"       # фиксированная строка, из которой считается маркер
 ITERATIONS = 200_000               # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 
-# Файлы, которые программа никогда не должна шифровать:
-# собственную соль, свой маркер и свой исходный код.
+# Файлы проекта и запускаемые файлы, которые нельзя шифровать вместе с данными.
+# Скрытые имена и каталоги пропускаются отдельно в encrypt_folder().
 PROTECTED_NAMES = {
     SALT_FILE,
     MARKER_FILE,
-    "flashlock", "flashlock.py", "flashlock.exe",
-    "frontend.py", "backend.py", "flashlock_frontend.py", "flashlock_backend.py",
-    "test_backend.py", "build.sh",
+    # Source entry points and project files.
+    "flashlock", "flashlock.exe", "FlashLock", "FlashLock.exe",
+    "flashlock.py", "flashlock_cli.py", "flashlock_frontend.py",
+    "flashlock_backend.py", "frontend.py", "backend.py",
+    "README.md", "requirements.txt", "build.sh",
+    "test_backend.py", "test_password_change.py",
+    # Packaged app bundles and common build output directories are skipped by
+    # directory filtering below; these names protect files if copied as files.
+    "FlashLock.app",
 }
 
 

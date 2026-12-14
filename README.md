@@ -29,6 +29,31 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
   salt and the marker are never encrypted; foreign `.enc` files don't break
   decryption.
 
+## Feature status
+
+| Feature | Status | Notes |
+|---|---|---|
+| File encryption and decryption | ✅ Implemented | Files become `.enc`; decryption restores their contents and names. |
+| File-name hiding | ✅ Implemented | Names are stored as Fernet tokens. Folder names remain visible. |
+| Password verification | ✅ Implemented | An HMAC marker is stored; the password itself is not. |
+| Password state after restart | ✅ Implemented | Presence of the marker indicates that a password was set. |
+| Password reset | ✅ Implemented | Removes marker and salt only when no `.enc` files remain. |
+| Service-file protection | ✅ Implemented | Skips hidden files/folders, known program files, and `.enc` files during encryption. |
+| Foreign `.enc` files | ✅ Implemented | Files whose token is not valid for this key are skipped during decryption. |
+| Metadata restoration | ✅ Implemented | Regular-file permissions and timestamps, plus symbolic links, are restored. |
+| Secure deletion | ⚠️ Best effort | The original is overwritten before removal; SSD/USB wear-leveling prevents a guarantee. |
+| Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
+| Automated tests | ✅ Present | Two pytest modules cover backend behavior and password changes. Run the command below for the current pass count. |
+| Windows executable | ⚠️ Unverified | README documents a PyInstaller command, but no Windows build or runtime test is included here. |
+| Folder-name encryption | ❌ Not implemented | Folder names and directory structure stay visible. |
+| CLI | ✅ Implemented | See the command-line section below. |
+
+To check the tests locally:
+
+```bash
+pytest test_backend.py test_password_change.py -v
+```
+
 ## How it works
 
 ```
@@ -50,11 +75,33 @@ pip install -r requirements.txt
 ## Run from source
 
 ```bash
-python flashlock_frontend.py
+python flashlock_cli.py
 ```
+
+This opens the terminal menu. Choose **Open graphical interface** to launch the
+Tkinter frontend. You can also run a CLI command directly, for example
+`python flashlock_cli.py status`.
 
 Press **Encrypt**, type a password (8+ chars; twice the first time), then
 **Decrypt** with the same password.
+
+## Use from the terminal (CLI)
+
+The CLI runs against the same application directory as the GUI. From the source
+folder, use `python flashlock_cli.py <command>`:
+
+```bash
+python flashlock_cli.py status
+python flashlock_cli.py encrypt
+python flashlock_cli.py decrypt
+python flashlock_cli.py change-password
+python flashlock_cli.py reset-password
+```
+
+Passwords are entered through a hidden prompt and are not placed in shell
+history. On first encryption, the CLI asks for a new password and confirmation.
+Reset removes the password marker and salt, and is blocked while encrypted files
+remain. Use `reset-password --yes` to skip its confirmation prompt.
 
 ## Change or reset the password
 
@@ -86,13 +133,13 @@ pytest test_backend.py test_password_change.py -v
 ## Build a standalone app (optional)
 
 ```bash
-# macOS — produces a symlink-free, portable app via build.sh
+# macOS — produces a symlink-free, portable console app via build.sh
 ./build.sh
 # or manually:
-pyinstaller --windowed --name FlashLock flashlock_frontend.py
+pyinstaller --name FlashLock flashlock_cli.py
 
 # Windows
-pyinstaller --windowed --name flashlock flashlock_frontend.py
+pyinstaller --name flashlock flashlock_cli.py
 ```
 
 ## Security notes

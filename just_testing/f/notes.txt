@@ -1,0 +1,2 @@
+Dummy text file for FlashLock testing.
+This file is safe to encrypt and decrypt.
