@@ -17,13 +17,11 @@ class App:
         tk.Label(self.root, text=f"Working in directory: {self.folder}", justify="center",
                  wraplength=460).pack(pady=10)
         tk.Button(self.root, text="🔒 Encrypt", width=24, command=self.encr).pack(pady=5)
-        tk.Button(self.root, text="🔓 Decrypt", width=24, command=lambda: self.check(type=2)).pack(pady=5)
+        tk.Button(self.root, text="🔓 Decrypt", width=24, command=lambda: self.check(type=2)).pack(pady=5) #type=1/2 = encrypt/decrypt
         tk.Button(self.root, text="🔑 Change Password", width=24, command=self.password_menu).pack(pady=5)
         tk.Button(self.root, text="Exit", width=24, command=self.root.destroy).pack(pady=5)
 
     def encr(self):
-        # Пароль уже задан (маркер существует) → проверить и зашифровать.
-        # Иначе — это первый запуск → установить пароль.
         if flashlock_backend.has_marker():
             self.check(type=1)
         else:
@@ -35,7 +33,6 @@ class App:
 
         tk.Label(self.win_set_pwd, text="Enter your password:").pack(pady=5)
 
-        # PASSWORD 1
         self.psw1 = tk.StringVar()
         self.input1 = tk.Entry(self.win_set_pwd, textvariable=self.psw1, width=40, show="*")
         self.input1.pack(pady=0, padx=20, anchor="w")
@@ -46,7 +43,6 @@ class App:
 
         tk.Label(self.win_set_pwd, text="Confirm your password:").pack(pady=5)
 
-        # PASSWORD 2
         self.psw2 = tk.StringVar()
         self.input2 = tk.Entry(self.win_set_pwd, textvariable=self.psw2, width=40, show="*")
         self.input2.pack(pady=0, padx=20, anchor="w")
@@ -55,7 +51,6 @@ class App:
                                   command=lambda: self.show_password(self.chk2, self.input2))
         self.chbox2.pack(pady=0, padx=20, anchor="w")
 
-        # SUBMIT
         tk.Button(self.win_set_pwd, text="Submit", width=24,
                   command=lambda: self.submit_set_pwd(self.psw1.get(), self.psw2.get())).pack(pady=10)
 
@@ -88,7 +83,6 @@ class App:
                                  command=lambda: self.show_password(self.chk, self.input))
         self.chbox.pack(pady=0, padx=20, anchor="w")
 
-        # SUBMIT
         tk.Button(self.win_check, text="Submit", width=24,
                   command=lambda: self.verify_pwd(self.psw.get(), type)).pack(pady=10)
 
@@ -176,9 +170,6 @@ class App:
         if ok and menu_window is not None:
             menu_window.destroy()
         self.show_result(ok, message)
-    # ==========================================================================================
-
-
 def main():
     root = tk.Tk()
     App(root)

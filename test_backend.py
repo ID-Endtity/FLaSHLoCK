@@ -136,6 +136,33 @@ def test_hidden_files_skipped(d):
     assert os.path.exists(os.path.join(d, ".hiddendir", "x.txt"))
 
 
+def test_windows_hidden_and_system_entries_skipped(d, monkeypatch):
+    hidden_file = os.path.join(d, "windows-hidden.txt")
+    system_file = os.path.join(d, "windows-system.txt")
+    hidden_dir = os.path.join(d, "windows-hidden-dir")
+    write(hidden_file, b"hidden")
+    write(system_file, b"system")
+    os.makedirs(hidden_dir)
+    write(os.path.join(hidden_dir, "nested.txt"), b"nested")
+    write(os.path.join(d, "visible.txt"), b"visible")
+
+    hidden_paths = {hidden_file, system_file, hidden_dir}
+    monkeypatch.setattr(backend, "_windows_hidden_or_system",
+                        lambda path: path in hidden_paths)
+
+    assert backend.is_hidden_entry(hidden_file, "windows-hidden.txt", platform="win32")
+    assert backend.is_hidden_entry(system_file, "windows-system.txt", platform="win32")
+    monkeypatch.setattr(backend, "is_hidden_entry",
+                        lambda path, name: name.startswith(".") or path in hidden_paths)
+    assert backend.visible_directory(hidden_dir, "windows-hidden-dir") is False
+    assert backend.encrypt_folder(d, backend.fernet_key(backend.derive_key(
+        "password123", backend.get_salt(d)))) == 1
+    assert os.path.exists(hidden_file)
+    assert os.path.exists(system_file)
+    assert os.path.exists(os.path.join(hidden_dir, "nested.txt"))
+    assert not os.path.exists(os.path.join(d, "visible.txt"))
+
+
 def test_foreign_enc_skipped(d):
     write(os.path.join(d, "big5.enc"), b"plaintext tcl encoding")  # a foreign .enc file
     write(os.path.join(d, "real.txt"), b"real data")

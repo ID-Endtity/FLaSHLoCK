@@ -21,19 +21,14 @@ DIRECTORY_SUFFIX = ".dir.enc"
 MARKER_MSG = b"flashlock-v1"       # фиксированная строка, из которой считается маркер
 ITERATIONS = 200_000               # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 
-# Файлы проекта и запускаемые файлы, которые нельзя шифровать вместе с данными.
-# Скрытые имена и каталоги пропускаются отдельно в encrypt_folder().
 PROTECTED_NAMES = {
     SALT_FILE,
     MARKER_FILE,
-    # Source entry points and project files.
     "flashlock", "flashlock.exe", "FlashLock", "FlashLock.exe",
     "flashlock.py", "flashlock_cli.py", "flashlock_frontend.py",
     "flashlock_backend.py", "frontend.py", "backend.py",
     "README.md", "requirements.txt", "build.sh",
     "test_backend.py", "test_password_change.py",
-    # Packaged app bundles and common build output directories are skipped by
-    # directory filtering below; these names protect files if copied as files.
     "FlashLock.app",
 }
 
@@ -41,18 +36,10 @@ PROTECTED_NAMES = {
 def app_dir():
     """Возвращает папку, в которой лежит программа (корень флешки)."""
     if getattr(sys, "frozen", False):
-        # Программа собрана PyInstaller'ом и запущена как .app/.exe,
-        # поэтому sys.executable указывает на исполняемый файл, а не на .py.
         if sys.platform == "darwin":
-            # На macOS исполняемый файл лежит внутри пакета .app:
-            #   .../FlashLock.app/Contents/MacOS/FlashLock
-            # Поднимаемся на 3 уровня вверх до самого .app, затем ещё на один —
-            # получаем папку, в которой лежит .app (это и есть корень флешки).
             bundle = os.path.abspath(os.path.join(sys.executable, "..", "..", ".."))
             return os.path.dirname(bundle)
-        # Windows: папка рядом с .exe.
         return os.path.dirname(sys.executable)
-    # Запуск из исходника (python backend.py): папка рядом с этим файлом.
     return os.path.dirname(os.path.abspath(__file__))
 
 
@@ -64,11 +51,9 @@ def get_salt(folder):
     """
     salt_path = os.path.join(folder, SALT_FILE)
     if os.path.exists(salt_path):
-        # Соль уже создана раньше — просто читаем её (она никогда не меняется).
         with open(salt_path, "rb") as file:
             existing_salt = file.read()
         return existing_salt
-    # Первый запуск: генерируем 16 случайных байт и сохраняем их в файл.
     new_salt = os.urandom(16)
     with open(salt_path, "wb") as file:
         file.write(new_salt)
@@ -125,9 +110,7 @@ def check_marker(folder, raw_key):
         return False  # маркера ещё нет — проверять нечего
     with open(marker_path, "rb") as file:
         stored_marker = file.read()
-    # Считаем маркер заново из текущего ключа и сравниваем.
     expected_marker = make_marker(raw_key)
-    # hmac.compare_digest сравнивает за постоянное время (защита от атаки по времени).
     return hmac.compare_digest(stored_marker, expected_marker)
 
 
@@ -195,13 +178,30 @@ def restore_payload(root, original_name, payload):
         return
     with open(target_path, "xb") as file:
         file.write(base64.b64decode(payload["data"]))
-    # Время ставим до chmod — чтобы потом снятие прав на запись не помешало.
     os.utime(target_path, (payload["atime"], payload["mtime"]))
     os.chmod(target_path, payload["mode"])
 
 
-def visible_directory(name):
-    return not name.startswith(".") and not name.endswith(".app")
+def _windows_hidden_or_system(path):
+    try:
+        attributes = os.stat(path, follow_symlinks=False).st_file_attributes
+    except (AttributeError, OSError):
+        return False
+    hidden = getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0x2)
+    system = getattr(stat, "FILE_ATTRIBUTE_SYSTEM", 0x4)
+    return bool(attributes & (hidden | system))
+
+
+def is_hidden_entry(path, name, platform=None):
+    if name.startswith("."):
+        return True
+    if platform is None:
+        platform = sys.platform
+    return platform == "win32" and _windows_hidden_or_system(path)
+
+
+def visible_directory(path, name):
+    return not is_hidden_entry(path, name) and not name.endswith(".app")
 
 
 def decode_directory_name(cipher, name):
@@ -223,8 +223,8 @@ def encrypt_folder(folder, key):
     cipher = Fernet(key)
     count = 0  # сколько файлов зашифровано
     for root, dirs, files in os.walk(folder):
-        # Не заходим в скрытые папки (.venv, .git, .Trashes...) и в .app.
-        dirs[:] = [name for name in dirs if visible_directory(name)]
+        dirs[:] = [name for name in dirs
+                   if visible_directory(os.path.join(root, name), name)]
         for name in dirs[:]:
             path = os.path.join(root, name)
             if os.path.islink(path):
@@ -240,19 +240,15 @@ def encrypt_folder(folder, key):
             os.rename(path, destination)
             dirs[dirs.index(name)] = encrypted_name
         for name in files:
-            # Пропускаем скрытые файлы, уже зашифрованные (.enc) и защищённые.
-            if name.startswith(".") or name.endswith(".enc") or name in PROTECTED_NAMES:
+            if (is_hidden_entry(os.path.join(root, name), name)
+                    or name.endswith(".enc") or name in PROTECTED_NAMES):
                 continue
             path = os.path.join(root, name)
             payload = make_payload(path)
             name_bytes = name.encode("utf-8")
-            # Шифруем имя файла → получаем случайно выглядящий токен.
             encrypted_name = cipher.encrypt(name_bytes).decode("ascii")
-            # Сериализуем метаданные + содержимое в JSON и шифруем целиком.
             payload_bytes = json.dumps(payload).encode("utf-8")
             encrypted_data = cipher.encrypt(payload_bytes)
-            # Пишем новый файл полностью, затем перезаписываем оригинал мусором
-            # и удаляем его (правило «сначала записать — потом удалить»).
             with open(os.path.join(root, encrypted_name + ".enc"), "xb") as file:
                 file.write(encrypted_data)
             secure_delete(path)
@@ -268,7 +264,8 @@ def decrypt_folder(folder, key):
     cipher = Fernet(key)
     count = 0  # сколько файлов расшифровано
     for root, dirs, files in os.walk(folder):
-        dirs[:] = [name for name in dirs if visible_directory(name)]
+        dirs[:] = [name for name in dirs
+                   if visible_directory(os.path.join(root, name), name)]
         for index, name in enumerate(dirs):
             path = os.path.join(root, name)
             if os.path.islink(path):
@@ -284,15 +281,11 @@ def decrypt_folder(folder, key):
         for name in files:
             if not name.endswith(".enc"):
                 continue
-            # Имя файла (без .enc) — это зашифрованное настоящее имя.
             token = name[:-4]
             try:
                 token_bytes = token.encode("ascii")
-                # Расшифровываем имя → получаем настоящее имя файла.
                 original_name = cipher.decrypt(token_bytes).decode("utf-8")
             except (InvalidToken, UnicodeError):
-                # Имя не расшифровалось — это «чужой» .enc-файл (например,
-                # ascii.enc от Tcl), а не наш. Пропускаем его, а не падаем.
                 continue
             path = os.path.join(root, name)
             with open(path, "rb") as file:
@@ -300,12 +293,10 @@ def decrypt_folder(folder, key):
             try:
                 payload_bytes = cipher.decrypt(data)
             except InvalidToken:
-                # Содержимое не расшифровалось — файл повреждён или пароль неверный.
                 raise ValueError(f"Wrong password or corrupted file: {name}")
             try:
                 payload = json.loads(payload_bytes.decode("utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError):
-                # Файл в старом формате (просто содержимое, без метаданных).
                 raise ValueError(f"Unsupported file format (old version?): {name}")
             restore_payload(root, original_name, payload)
             os.remove(path)
@@ -325,11 +316,9 @@ def encrypt(password):
         raw_key = derive_key(password, salt)
         marker_path = os.path.join(folder, MARKER_FILE)
         if os.path.exists(marker_path):
-            # Маркер уже есть → сначала проверяем пароль, потом шифруем.
             if not check_marker(folder, raw_key):
                 return False, "Wrong password."
         else:
-            # Маркера нет → это первое шифрование: создаём маркер.
             write_marker(folder, raw_key)
         key = fernet_key(raw_key)
         count = encrypt_folder(folder, key)
@@ -366,7 +355,8 @@ def has_encrypted_files():
     """Возвращает True, если в папке ещё есть зашифрованные .enc-файлы."""
     folder = app_dir()
     for root, dirs, files in os.walk(folder):
-        dirs[:] = [name for name in dirs if visible_directory(name)]
+        dirs[:] = [name for name in dirs
+                   if visible_directory(os.path.join(root, name), name)]
         if any(name.endswith(DIRECTORY_SUFFIX) for name in dirs):
             return True
         for name in files:
@@ -379,7 +369,8 @@ def _has_files_encrypted_with_key(folder, key):
     """Check for FlashLock entries without treating foreign ``.enc`` files as ours."""
     cipher = Fernet(key)
     for root, dirs, files in os.walk(folder):
-        dirs[:] = [name for name in dirs if visible_directory(name)]
+        dirs[:] = [name for name in dirs
+                   if visible_directory(os.path.join(root, name), name)]
         for name in dirs:
             if decode_directory_name(cipher, name) is not None:
                 return True
@@ -416,7 +407,6 @@ def change_password(current_password, new_password):
         if _has_files_encrypted_with_key(folder, fernet_key(old_key)):
             return False, "Decrypt your files first — some files are still encrypted."
         new_key = derive_key(new_password, salt)
-        # Keep the existing marker until the replacement has been fully written.
         with tempfile.NamedTemporaryFile(mode="wb", dir=folder,
                                          prefix=".flashlock_change_", delete=False) as file:
             temporary_path = file.name
