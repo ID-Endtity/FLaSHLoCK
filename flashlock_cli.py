@@ -89,12 +89,13 @@ def run(args):
         if not backend.has_marker():
             print("No password set yet.", file=sys.stderr)
             return 1
+        secret = password("Current password: ")
         if not args.yes:
-            answer = input("Remove password metadata? This does not decrypt files. [y/N] ")
-            if answer.strip().lower() not in {"y", "yes"}:
+            answer = input("Remove password metadata? This does not decrypt files. [y/n] ")
+            if answer.strip().lower() not in {"", "y", "yes"}:
                 print("Cancelled.")
                 return 0
-        ok, message = backend.reset_password()
+        ok, message = backend.reset_password(secret)
     else:  # status
         print(f"Directory: {backend.app_dir()}")
         print(f"Password set: {'yes' if backend.has_marker() else 'no'}")

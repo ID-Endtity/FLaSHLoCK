@@ -351,9 +351,11 @@ def decrypt(password):
         return False, f"Error: {e}"
 
 
-def has_encrypted_files():
-    """Возвращает True, если в папке ещё есть зашифрованные .enc-файлы."""
+def has_encrypted_files(key=None):
+    """Check for encrypted entries; pass a key to exclude foreign .enc files."""
     folder = app_dir()
+    if key is not None:
+        return _has_files_encrypted_with_key(folder, key)
     for root, dirs, files in os.walk(folder):
         dirs[:] = [name for name in dirs
                    if visible_directory(os.path.join(root, name), name)]
@@ -426,7 +428,7 @@ def change_password(current_password, new_password):
                 pass
 
 
-def reset_password():
+def reset_password(current_password):
     """Сбрасывает пароль: удаляет маркер и соль (пароль становится «нулевым»).
 
     Отказывает, если в папке ещё есть зашифрованные файлы — сначала их
@@ -435,12 +437,19 @@ def reset_password():
     """
     folder = app_dir()
     try:
-        if has_encrypted_files():
-            return False, "Decrypt your files first — some files are still encrypted."
+        salt_path = os.path.join(folder, SALT_FILE)
         marker_path = os.path.join(folder, MARKER_FILE)
+        if not os.path.exists(salt_path) or not os.path.exists(marker_path):
+            return False, "No password set yet, or password metadata is missing."
+        with open(salt_path, "rb") as file:
+            salt = file.read()
+        raw_key = derive_key(current_password, salt)
+        if not check_marker(folder, raw_key):
+            return False, "Wrong current password."
+        if has_encrypted_files(fernet_key(raw_key)):
+            return False, "Decrypt your files first — some files are still encrypted."
         if os.path.exists(marker_path):
             os.remove(marker_path)
-        salt_path = os.path.join(folder, SALT_FILE)
         if os.path.exists(salt_path):
             os.remove(salt_path)
         return True, "Password reset."

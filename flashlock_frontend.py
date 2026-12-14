@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import Checkbutton, messagebox
+from tkinter import Checkbutton, messagebox, simpledialog
 
 import flashlock_backend
 
@@ -16,9 +16,9 @@ class App:
     def menu(self):
         tk.Label(self.root, text=f"Working in directory: {self.folder}", justify="center",
                  wraplength=460).pack(pady=10)
-        tk.Button(self.root, text="🔒 Encrypt", width=24, command=self.encr).pack(pady=5)
-        tk.Button(self.root, text="🔓 Decrypt", width=24, command=lambda: self.check(type=2)).pack(pady=5) #type=1/2 = encrypt/decrypt
-        tk.Button(self.root, text="🔑 Change Password", width=24, command=self.password_menu).pack(pady=5)
+        tk.Button(self.root, text="Encrypt", width=24, command=self.encr).pack(pady=5)
+        tk.Button(self.root, text="Decrypt", width=24, command=lambda: self.check(type=2)).pack(pady=5) #type=1/2 = encrypt/decrypt
+        tk.Button(self.root, text="Change Password", width=24, command=self.password_menu).pack(pady=5)
         tk.Button(self.root, text="Exit", width=24, command=self.root.destroy).pack(pady=5)
 
     def encr(self):
@@ -166,7 +166,11 @@ class App:
                                    "This does not recover a forgotten password or decrypt files.",
                                    parent=menu_window or self.root):
             return
-        ok, message = flashlock_backend.reset_password()
+        current = simpledialog.askstring("Reset password", "Enter current password:",
+                                         show="*", parent=menu_window or self.root)
+        if current is None:
+            return
+        ok, message = flashlock_backend.reset_password(current)
         if ok and menu_window is not None:
             menu_window.destroy()
         self.show_result(ok, message)
