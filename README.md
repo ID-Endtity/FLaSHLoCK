@@ -13,6 +13,9 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
   directory into a `.enc` blob; Decrypt restores them.
 - **Filename encryption** — file names are hidden too. Each file's on-disk name
   becomes a random-looking Fernet token, so the list of files reveals nothing.
+- **Folder name encryption** — Encrypt also renames visible subfolders,
+  including nested and empty folders, using encrypted names ending in
+  `.dir.enc`. Decrypt restores their original names.
 - **Password check** — a `.flashlock_marker` file (an HMAC tag keyed by the
   derived key) verifies the password before any operation. The password itself
   is never stored.
@@ -146,9 +149,10 @@ pyinstaller --name flashlock flashlock_cli.py
 
 - This is a learning project, not production security — use VeraCrypt for real data.
 - A forgotten password means the data is unrecoverable.
-- Folder names stay visible (only file names are encrypted); the directory
-  structure is not hidden.
-
+- The directory structure is still visible. The working folder itself, hidden
+  entries and `.app` bundles keep their names.
+- Encrypted names are longer than the originals. The file system can reject
+  them if they exceed its name or path length limits.
 The original `test_permissions_preserved` checks Unix mode `0755`, which is not
 represented the same way on Windows. To run the other backend tests on Windows:
 

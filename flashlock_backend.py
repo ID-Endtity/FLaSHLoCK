@@ -17,6 +17,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 SALT_FILE = ".flashlock_salt"      # файл с солью (16 случайных байт)
 MARKER_FILE = ".flashlock_marker"  # файл-маркер для проверки пароля
+DIRECTORY_SUFFIX = ".dir.enc"
 MARKER_MSG = b"flashlock-v1"       # фиксированная строка, из которой считается маркер
 ITERATIONS = 200_000               # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 
@@ -151,6 +152,9 @@ def secure_delete(path):
     контроллер (wear leveling) может записать мусор в другую ячейку, а старые
     данные оставить лежать. На HDD работает надёжно.
     """
+    if os.path.islink(path):
+        os.remove(path)
+        return
     try:
         with open(path, "r+b") as file:
             length = os.path.getsize(path)
@@ -189,11 +193,29 @@ def restore_payload(root, original_name, payload):
     if payload["type"] == "symlink":
         os.symlink(payload["target"], target_path)
         return
-    with open(target_path, "wb") as file:
+    with open(target_path, "xb") as file:
         file.write(base64.b64decode(payload["data"]))
     # Время ставим до chmod — чтобы потом снятие прав на запись не помешало.
     os.utime(target_path, (payload["atime"], payload["mtime"]))
     os.chmod(target_path, payload["mode"])
+
+
+def visible_directory(name):
+    return not name.startswith(".") and not name.endswith(".app")
+
+
+def decode_directory_name(cipher, name):
+    if not name.endswith(DIRECTORY_SUFFIX):
+        return None
+    try:
+        original_name = cipher.decrypt(name[:-len(DIRECTORY_SUFFIX)].encode("ascii")).decode("utf-8")
+    except (InvalidToken, UnicodeError):
+        return None
+    if (original_name in ("", ".", "..") or "\0" in original_name
+            or os.path.basename(original_name) != original_name
+            or os.path.splitdrive(original_name)[0]):
+        raise ValueError(f"Invalid encrypted directory name: {name}")
+    return original_name
 
 
 def encrypt_folder(folder, key):
@@ -202,7 +224,21 @@ def encrypt_folder(folder, key):
     count = 0  # сколько файлов зашифровано
     for root, dirs, files in os.walk(folder):
         # Не заходим в скрытые папки (.venv, .git, .Trashes...) и в .app.
-        dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(".app")]
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        for name in dirs[:]:
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                dirs.remove(name)
+                files.append(name)
+                continue
+            if decode_directory_name(cipher, name) is not None:
+                continue
+            encrypted_name = cipher.encrypt(name.encode("utf-8")).decode("ascii") + DIRECTORY_SUFFIX
+            destination = os.path.join(root, encrypted_name)
+            if os.path.lexists(destination):
+                raise FileExistsError(destination)
+            os.rename(path, destination)
+            dirs[dirs.index(name)] = encrypted_name
         for name in files:
             # Пропускаем скрытые файлы, уже зашифрованные (.enc) и защищённые.
             if name.startswith(".") or name.endswith(".enc") or name in PROTECTED_NAMES:
@@ -217,7 +253,7 @@ def encrypt_folder(folder, key):
             encrypted_data = cipher.encrypt(payload_bytes)
             # Пишем новый файл полностью, затем перезаписываем оригинал мусором
             # и удаляем его (правило «сначала записать — потом удалить»).
-            with open(os.path.join(root, encrypted_name + ".enc"), "wb") as file:
+            with open(os.path.join(root, encrypted_name + ".enc"), "xb") as file:
                 file.write(encrypted_data)
             secure_delete(path)
             count += 1
@@ -231,7 +267,20 @@ def decrypt_folder(folder, key):
     """
     cipher = Fernet(key)
     count = 0  # сколько файлов расшифровано
-    for root, _, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        for index, name in enumerate(dirs):
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                continue
+            original_name = decode_directory_name(cipher, name)
+            if original_name is None:
+                continue
+            destination = os.path.join(root, original_name)
+            if os.path.lexists(destination):
+                raise FileExistsError(destination)
+            os.rename(path, destination)
+            dirs[index] = original_name
         for name in files:
             if not name.endswith(".enc"):
                 continue
@@ -317,7 +366,9 @@ def has_encrypted_files():
     """Возвращает True, если в папке ещё есть зашифрованные .enc-файлы."""
     folder = app_dir()
     for root, dirs, files in os.walk(folder):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(".app")]
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        if any(name.endswith(DIRECTORY_SUFFIX) for name in dirs):
+            return True
         for name in files:
             if name.endswith(".enc"):
                 return True
