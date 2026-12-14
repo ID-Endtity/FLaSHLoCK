@@ -375,6 +375,26 @@ def has_encrypted_files():
     return False
 
 
+def _has_files_encrypted_with_key(folder, key):
+    """Check for FlashLock entries without treating foreign ``.enc`` files as ours."""
+    cipher = Fernet(key)
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = [name for name in dirs if visible_directory(name)]
+        for name in dirs:
+            if decode_directory_name(cipher, name) is not None:
+                return True
+        for name in files:
+            if not name.endswith(".enc"):
+                continue
+            token = name[:-4]
+            try:
+                cipher.decrypt(token.encode("ascii")).decode("utf-8")
+            except (InvalidToken, UnicodeError):
+                continue
+            return True
+    return False
+
+
 def change_password(current_password, new_password):
     """Change the password after decryption, without touching user files."""
     folder = app_dir()
@@ -393,7 +413,7 @@ def change_password(current_password, new_password):
             return False, "Use at least 8 characters for the new password."
         if current_password == new_password:
             return False, "Choose a password different from the current password."
-        if has_encrypted_files():
+        if _has_files_encrypted_with_key(folder, fernet_key(old_key)):
             return False, "Decrypt your files first — some files are still encrypted."
         new_key = derive_key(new_password, salt)
         # Keep the existing marker until the replacement has been fully written.

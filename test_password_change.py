@@ -55,6 +55,14 @@ def test_encrypted_files_block_change(folder):
     assert backend.decrypt("old-password")[0]
 
 
+def test_foreign_enc_file_does_not_block_change(folder):
+    (folder / "foreign.enc").write_bytes(b"not a FlashLock file")
+    ok, message = backend.change_password("old-password", "new-password")
+    assert ok, message
+    assert accepts(folder, "new-password")
+    assert (folder / "foreign.enc").read_bytes() == b"not a FlashLock file"
+
+
 @pytest.mark.parametrize("missing", [backend.SALT_FILE, backend.MARKER_FILE])
 def test_missing_metadata_is_not_recreated(folder, missing):
     (folder / missing).unlink()
