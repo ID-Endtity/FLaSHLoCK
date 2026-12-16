@@ -99,7 +99,12 @@ def run(args):
     else:  # status
         print(f"Directory: {backend.app_dir()}")
         print(f"Password set: {'yes' if backend.has_marker() else 'no'}")
-        print(f"Encrypted files present: {'yes' if backend.has_encrypted_files() else 'no'}")
+        try:
+            encrypted = backend.has_encrypted_files()
+        except OSError as error:
+            print(f"Could not check encrypted files: {error}", file=sys.stderr)
+            return 1
+        print(f"Encrypted files present: {'yes' if encrypted else 'no'}")
         return 0
 
     print(message)

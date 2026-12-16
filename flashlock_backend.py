@@ -5,6 +5,7 @@ backend.encrypt() или backend.decrypt(). Всё остальное наход
 """
 
 import base64
+import errno
 import hashlib
 import hmac
 import json
@@ -176,10 +177,34 @@ def restore_payload(root, original_name, payload):
     if payload["type"] == "symlink":
         os.symlink(payload["target"], target_path)
         return
-    with open(target_path, "xb") as file:
-        file.write(base64.b64decode(payload["data"]))
-    os.utime(target_path, (payload["atime"], payload["mtime"]))
-    os.chmod(target_path, payload["mode"])
+    times = (payload["atime"], payload["mtime"])
+    mode = payload["mode"]
+    data = base64.b64decode(payload["data"])
+    with tempfile.TemporaryDirectory(prefix=".flashlock_restore_", dir=root) as staging:
+        staged_path = os.path.join(staging, "file")
+        with open(staged_path, "wb") as file:
+            file.write(data)
+        os.utime(staged_path, times)
+        if os.name == "nt":
+            os.chmod(staged_path, mode)
+            os.rename(staged_path, target_path)  # Windows refuses to replace an existing target.
+            return
+        os.chmod(staged_path, mode)
+        try:
+            os.link(staged_path, target_path)
+        except OSError as error:
+            if error.errno not in {errno.ENOTSUP, errno.EOPNOTSUPP, errno.EPERM, errno.ENOSYS}:
+                raise
+            # FAT/exFAT cannot publish a file with a hard link.
+            destination = open(target_path, "xb")
+            try:
+                with destination:
+                    destination.write(data)
+                os.utime(target_path, times)
+                os.chmod(target_path, mode)
+            except BaseException:
+                os.remove(target_path)
+                raise
 
 
 def _windows_hidden_or_system(path):
@@ -204,6 +229,10 @@ def visible_directory(path, name):
     return not is_hidden_entry(path, name) and not name.endswith(".app")
 
 
+def raise_walk_error(error):
+    raise error
+
+
 def decode_directory_name(cipher, name):
     if not name.endswith(DIRECTORY_SUFFIX):
         return None
@@ -222,7 +251,7 @@ def encrypt_folder(folder, key):
     """Шифрует каждый файл в папке: содержимое, метаданные и имя."""
     cipher = Fernet(key)
     count = 0  # сколько файлов зашифровано
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
         dirs[:] = [name for name in dirs
                    if visible_directory(os.path.join(root, name), name)]
         for name in dirs[:]:
@@ -263,7 +292,7 @@ def decrypt_folder(folder, key):
     """
     cipher = Fernet(key)
     count = 0  # сколько файлов расшифровано
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
         dirs[:] = [name for name in dirs
                    if visible_directory(os.path.join(root, name), name)]
         for index, name in enumerate(dirs):
@@ -356,7 +385,7 @@ def has_encrypted_files(key=None):
     folder = app_dir()
     if key is not None:
         return _has_files_encrypted_with_key(folder, key)
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
         dirs[:] = [name for name in dirs
                    if visible_directory(os.path.join(root, name), name)]
         if any(name.endswith(DIRECTORY_SUFFIX) for name in dirs):
@@ -370,7 +399,7 @@ def has_encrypted_files(key=None):
 def _has_files_encrypted_with_key(folder, key):
     """Check for FlashLock entries without treating foreign ``.enc`` files as ours."""
     cipher = Fernet(key)
-    for root, dirs, files in os.walk(folder):
+    for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
         dirs[:] = [name for name in dirs
                    if visible_directory(os.path.join(root, name), name)]
         for name in dirs:
@@ -455,3 +484,5 @@ def reset_password(current_password):
         return True, "Password reset."
     except Exception as e:
         return False, f"Error: {e}"
+
+
