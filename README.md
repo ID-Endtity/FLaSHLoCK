@@ -133,6 +133,20 @@ available. The existing salt is retained during a password change.
 pytest test_backend.py test_password_change.py -v
 ```
 
+## Code documentation
+
+Python modules, functions, and classes document their interfaces with Google
+Style docstrings. Generate the HTML API reference from the repository root with:
+
+```bash
+python -m pip install -r requirements.txt
+make -C documentation html
+```
+
+Open `documentation/index.html` after the build. On Windows, run
+`documentation\\make.bat html`. Sphinx source files are stored in
+`documentation/source/`.
+
 ## Build a standalone app (optional)
 
 ```bash

@@ -5,7 +5,14 @@ import flashlock_backend
 
 
 class App:
+    """Tkinter interface for encrypting files and managing passwords."""
+
     def __init__(self, root):
+        """Initialize the main window and create its controls.
+
+        Args:
+            root: Tkinter root window owned by the application.
+        """
         self.root = root
         self.root.title("Password check")
         self.folder = flashlock_backend.app_dir()
@@ -14,6 +21,7 @@ class App:
         self.menu()
 
     def menu(self):
+        """Build the main window's buttons and working-directory label."""
         tk.Label(
             self.root,
             text=f"Working in directory: {
@@ -48,6 +56,7 @@ class App:
             pady=5)
 
     def encr(self):
+        """Start encryption setup or request the existing password."""
         try:
             if flashlock_backend.has_marker():
                 self.check(type=1)
@@ -57,6 +66,7 @@ class App:
             messagebox.showerror("Error", f"File operation failed: {error}")
 
     def set_pwd(self):
+        """Open the first-run dialog for setting and confirming a password."""
         self.win_set_pwd = tk.Toplevel(self.root)
         self.win_set_pwd.title("Set Password")
 
@@ -112,16 +122,32 @@ class App:
             pady=10)
 
     def show_password(self, checker, entry):
+        """Toggle password visibility for an entry widget.
+
+        Args:
+            checker: Tk variable indicating whether the password is visible.
+            entry: Entry widget whose visibility is changed.
+        """
         entry.config(show="" if checker.get() else "*")
 
     def show_result(self, ok, message):
-        """Показывает результат: успех — info-окно, ошибка — error-окно."""
+        """Show an operation result in an information or error dialog.
+
+        Args:
+            ok: Whether the operation succeeded.
+            message: Result text to display.
+        """
         if ok:
             messagebox.showinfo("Done", message)
         else:
             messagebox.showerror("Error", message)
 
     def check(self, type):  # type 1 = шифрование, type 2 = расшифровка
+        """Open a password prompt for encryption or decryption.
+
+        Args:
+            type: One for encryption, two for decryption.
+        """
         try:
             if not flashlock_backend.has_marker():
                 messagebox.showerror(
@@ -166,7 +192,12 @@ class App:
             pady=10)
 
     def submit_set_pwd(self, pwd1, pwd2):
-        """Первый запуск: сравнивает два ввода пароля, затем шифрует."""
+        """Validate the first password and begin encryption.
+
+        Args:
+            pwd1: New password.
+            pwd2: Confirmation of the new password.
+        """
         if len(pwd1) < 8:
             messagebox.showwarning(
                 "Weak password",
@@ -183,7 +214,12 @@ class App:
             messagebox.showerror("Error", "Passwords don't match.")
 
     def verify_pwd(self, entered, type):
-        """Проверяет пароль, затем шифрует или расшифровывает."""
+        """Run encryption or decryption with the entered password.
+
+        Args:
+            entered: Password entered by the user.
+            type: One for encryption, two for decryption.
+        """
         self.win_check.destroy()
         try:
             ok, message = flashlock_backend.encrypt(
@@ -194,6 +230,7 @@ class App:
         self.show_result(ok, message)
 
     def password_menu(self):
+        """Show the password change and reset choices."""
         if not flashlock_backend.has_marker():
             messagebox.showerror(
                 "Error", "No password set yet. Click Encrypt first.")
@@ -224,6 +261,11 @@ class App:
         tk.Button(window, text="Cancel", command=window.destroy).pack(pady=12)
 
     def change_pwd(self, menu_window):
+        """Open and process the password-change dialog.
+
+        Args:
+            menu_window: Password-choice dialog to close after validation.
+        """
         try:
             has_encrypted = flashlock_backend.has_encrypted_files()
         except OSError as error:
@@ -301,6 +343,11 @@ class App:
         entries[0].focus_set()
 
     def reset_pwd(self, menu_window=None):
+        """Confirm and perform password reset.
+
+        Args:
+            menu_window: Optional password-choice dialog to close on success.
+        """
         if not flashlock_backend.has_marker():
             messagebox.showerror("Error", "No password set yet.")
             return
@@ -324,6 +371,7 @@ class App:
 
 
 def main():
+    """Create the Tkinter root window and start the event loop."""
     root = tk.Tk()
     App(root)
     root.mainloop()

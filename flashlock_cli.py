@@ -8,7 +8,11 @@ import flashlock_backend as backend
 
 
 def open_frontend():
-    """Start the Tkinter frontend from the CLI menu."""
+    """Launch the Tkinter interface and report startup failures.
+
+    Returns:
+        Process-style status code: zero on success, one on failure.
+    """
     try:
         import tkinter as tk
         from flashlock_frontend import App
@@ -29,6 +33,11 @@ def open_frontend():
 
 
 def interactive_menu():
+    """Run the interactive terminal menu until the user exits.
+
+    Returns:
+        Process-style status code.
+    """
     while True:
         print("\nFlashLock")
         print(f"Directory: {backend.app_dir()}")
@@ -62,6 +71,17 @@ def interactive_menu():
 
 
 def password(prompt):
+    """Read a password without displaying it in the terminal.
+
+    Args:
+        prompt: Prompt shown before reading input.
+
+    Returns:
+        Entered password.
+
+    Raises:
+        SystemExit: If input is cancelled with Ctrl+C or EOF.
+    """
     try:
         return getpass.getpass(prompt)
     except (EOFError, KeyboardInterrupt):
@@ -70,6 +90,14 @@ def password(prompt):
 
 
 def run(args):
+    """Run one CLI command and convert filesystem errors to a status code.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Zero on success, one on failure.
+    """
     try:
         return _run(args)
     except OSError as error:
@@ -78,6 +106,14 @@ def run(args):
 
 
 def _run(args):
+    """Execute a parsed command after collecting any required passwords.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Zero on success, one on failure.
+    """
     if args.command == "encrypt":
         if backend.has_marker():
             secret = password("Password: ")
@@ -129,6 +165,11 @@ def _run(args):
 
 
 def main():
+    """Parse command-line arguments and dispatch the requested operation.
+
+    Returns:
+        Process-style status code.
+    """
     parser = argparse.ArgumentParser(
         prog="flashlock",
         description=("Encrypt and decrypt files in FlashLock's "

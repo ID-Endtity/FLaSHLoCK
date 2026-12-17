@@ -5,6 +5,14 @@ __pycache__/
 venv/
 dist/
 build/
+documentation/_build/
+documentation/.buildinfo
+documentation/.doctrees/
+documentation/_static/
+documentation/_sources/
+documentation/*.html
+documentation/*.inv
+documentation/searchindex.js
 *.spec
 .DS_Store
 
