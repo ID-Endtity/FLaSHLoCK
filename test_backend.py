@@ -10,11 +10,15 @@ from pathlib import Path
 
 import pytest
 
-BACKEND_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "flashlock_backend.py")
+BACKEND_PATH = os.path.join(
+    os.path.dirname(
+        os.path.abspath(__file__)),
+    "flashlock_backend.py")
 
 
 def _load_backend():
-    spec = importlib.util.spec_from_file_location("flashlock_backend", BACKEND_PATH)
+    spec = importlib.util.spec_from_file_location(
+        "flashlock_backend", BACKEND_PATH)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -56,7 +60,13 @@ def test_derive_key_differs_by_password():
 
 
 def test_derive_key_differs_by_salt():
-    assert backend.derive_key("pw", b"a" * 16) != backend.derive_key("pw", b"b" * 16)
+    assert backend.derive_key(
+        "pw",
+        b"a" *
+        16) != backend.derive_key(
+        "pw",
+        b"b" *
+        16)
 
 
 def test_marker_round_trip(d):
@@ -120,9 +130,9 @@ def test_nested_and_empty_folders_round_trip(d):
 def test_reset_blocked_while_only_empty_folder_is_encrypted(d):
     (Path(d) / "Empty").mkdir()
     assert backend.encrypt("password123")[0]
-    assert not backend.reset_password()[0]
+    assert not backend.reset_password("password123")[0]
     assert backend.decrypt("password123")[0]
-    assert backend.reset_password()[0]
+    assert backend.reset_password("password123")[0]
 
 
 def test_hidden_files_skipped(d):
@@ -150,10 +160,19 @@ def test_windows_hidden_and_system_entries_skipped(d, monkeypatch):
     monkeypatch.setattr(backend, "_windows_hidden_or_system",
                         lambda path: path in hidden_paths)
 
-    assert backend.is_hidden_entry(hidden_file, "windows-hidden.txt", platform="win32")
-    assert backend.is_hidden_entry(system_file, "windows-system.txt", platform="win32")
-    monkeypatch.setattr(backend, "is_hidden_entry",
-                        lambda path, name: name.startswith(".") or path in hidden_paths)
+    assert backend.is_hidden_entry(
+        hidden_file,
+        "windows-hidden.txt",
+        platform="win32")
+    assert backend.is_hidden_entry(
+        system_file,
+        "windows-system.txt",
+        platform="win32")
+    monkeypatch.setattr(
+        backend,
+        "is_hidden_entry",
+        lambda path,
+        name: name.startswith(".") or path in hidden_paths)
     assert backend.visible_directory(hidden_dir, "windows-hidden-dir") is False
     assert backend.encrypt_folder(d, backend.fernet_key(backend.derive_key(
         "password123", backend.get_salt(d)))) == 1
@@ -164,7 +183,11 @@ def test_windows_hidden_and_system_entries_skipped(d, monkeypatch):
 
 
 def test_foreign_enc_skipped(d):
-    write(os.path.join(d, "big5.enc"), b"plaintext tcl encoding")  # a foreign .enc file
+    write(
+        os.path.join(
+            d,
+            "big5.enc"),
+        b"plaintext tcl encoding")  # a foreign .enc file
     write(os.path.join(d, "real.txt"), b"real data")
     backend.encrypt("password123")
     backend.decrypt("password123")
@@ -207,7 +230,7 @@ def test_mtime_preserved(d):
 def test_reset_blocked_while_encrypted(d):
     write(os.path.join(d, "secret.txt"), b"data")
     backend.encrypt("password123")
-    ok, msg = backend.reset_password()
+    ok, msg = backend.reset_password("password123")
     assert ok is False and "Decrypt your files first" in msg
     assert backend.has_marker()
 
@@ -216,7 +239,7 @@ def test_reset_after_decrypt(d):
     write(os.path.join(d, "secret.txt"), b"data")
     backend.encrypt("password123")
     backend.decrypt("password123")
-    ok, msg = backend.reset_password()
+    ok, msg = backend.reset_password("password123")
     assert ok is True and "Password reset" in msg
     assert backend.has_marker() is False
     assert not os.path.exists(os.path.join(d, backend.SALT_FILE))
@@ -235,3 +258,227 @@ def test_has_encrypted_files(d):
     write(os.path.join(d, "x.txt"), b"data")
     backend.encrypt("password123")
     assert backend.has_encrypted_files() is True
+
+
+# ---------- helpers and failure handling ----------
+
+def test_app_dir_points_to_module_directory(monkeypatch):
+    monkeypatch.setattr(backend.sys, "frozen", False, raising=False)
+    assert backend.app_dir() == os.path.dirname(os.path.abspath(BACKEND_PATH))
+
+
+def test_app_dir_frozen_windows(monkeypatch, tmp_path):
+    executable = tmp_path / "FlashLock.exe"
+    monkeypatch.setattr(backend.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(backend.sys, "platform", "win32")
+    monkeypatch.setattr(backend.sys, "executable", str(executable))
+    assert backend.app_dir() == str(tmp_path)
+
+
+def test_app_dir_frozen_macos(monkeypatch, tmp_path):
+    executable = (tmp_path / "FlashLock.app" / "Contents" / "MacOS"
+                  / "FlashLock")
+    executable.parent.mkdir(parents=True)
+    monkeypatch.setattr(backend.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(backend.sys, "platform", "darwin")
+    monkeypatch.setattr(backend.sys, "executable", str(executable))
+    assert backend.app_dir() == str(tmp_path)
+
+
+def test_get_salt_reads_existing_bytes(d):
+    expected = b"existing salt"
+    write(os.path.join(d, backend.SALT_FILE), expected)
+    assert backend.get_salt(d) == expected
+
+
+def test_crypto_helpers_have_expected_format():
+    raw = bytes(range(32))
+    assert backend.fernet_key(raw) == backend.base64.urlsafe_b64encode(raw)
+    assert len(backend.make_marker(raw)) == 32
+
+
+def test_check_marker_without_marker_is_false(d):
+    assert not backend.check_marker(d, b"x" * 32)
+
+
+def test_write_marker_replaces_marker_contents(d):
+    first, second = b"a" * 32, b"b" * 32
+    backend.write_marker(d, first)
+    backend.write_marker(d, second)
+    assert Path(d, backend.MARKER_FILE).read_bytes(
+    ) == backend.make_marker(second)
+
+
+def test_secure_delete_removes_file(d):
+    path = os.path.join(d, "secret")
+    write(path, b"secret data")
+    backend.secure_delete(path)
+    assert not os.path.exists(path)
+
+
+def test_secure_delete_removes_symlink_without_touching_target(d):
+    target = os.path.join(d, "target")
+    link = os.path.join(d, "link")
+    write(target, b"keep")
+    os.symlink(target, link)
+    backend.secure_delete(link)
+    assert not os.path.lexists(link)
+    assert Path(target).read_bytes() == b"keep"
+
+
+def test_make_payload_captures_regular_file_metadata(d):
+    path = Path(d, "example")
+    path.write_bytes(b"payload")
+    path.chmod(0o640)
+    os.utime(path, (123456.0, 234567.0))
+    payload = backend.make_payload(str(path))
+    assert payload["type"] == "file"
+    assert backend.base64.b64decode(payload["data"]) == b"payload"
+    assert payload["mode"] == 0o640
+    assert payload["mtime"] == pytest.approx(234567.0)
+    assert payload["atime"] == pytest.approx(123456.0)
+
+
+def test_make_payload_captures_symlink_target(d):
+    os.symlink("missing-target", os.path.join(d, "link"))
+    assert backend.make_payload(os.path.join(d, "link")) == {
+        "type": "symlink", "target": "missing-target"
+    }
+
+
+def test_restore_payload_regular_file(d):
+    backend.restore_payload(d, "restored", {
+        "type": "file", "data": backend.base64.b64encode(b"restored").decode(),
+        "mode": 0o640, "atime": 123456.0, "mtime": 234567.0,
+    })
+    path = Path(d, "restored")
+    assert path.read_bytes() == b"restored"
+    assert stat.S_IMODE(path.stat().st_mode) == 0o640
+    assert path.stat().st_mtime == pytest.approx(234567.0)
+    assert not list(Path(d).glob(".flashlock_restore_*"))
+
+
+def test_restore_payload_symlink(d):
+    backend.restore_payload(d, "link", {"type": "symlink", "target": "target"})
+    assert os.path.islink(os.path.join(d, "link"))
+    assert os.readlink(os.path.join(d, "link")) == "target"
+
+
+@pytest.mark.parametrize("platform, name, expected", [
+    ("linux", ".hidden", True), ("darwin", "visible", False),
+    ("win32", "visible", False),
+])
+def test_is_hidden_entry_dot_names(platform, name, expected):
+    assert backend.is_hidden_entry(
+        "unused", name, platform=platform) is expected
+
+
+def test_is_hidden_entry_uses_windows_attributes(monkeypatch):
+    monkeypatch.setattr(
+        backend,
+        "_windows_hidden_or_system",
+        lambda _path: True)
+    assert backend.is_hidden_entry("somewhere", "visible", platform="win32")
+    assert not backend.is_hidden_entry(
+        "somewhere", "visible", platform="linux")
+
+
+def test_visible_directory_excludes_app_bundles():
+    assert not backend.visible_directory("Example.app", "Example.app")
+    assert backend.visible_directory("Documents", "Documents")
+
+
+def test_raise_walk_error_raises_original_error():
+    error = PermissionError("denied")
+    with pytest.raises(PermissionError, match="denied"):
+        backend.raise_walk_error(error)
+
+
+def test_decode_directory_name_handles_foreign_and_invalid_names():
+    cipher = backend.Fernet(backend.fernet_key(b"k" * 32))
+    assert backend.decode_directory_name(cipher, "foreign.dir.enc") is None
+    encrypted = cipher.encrypt(b"../escape").decode() + \
+        backend.DIRECTORY_SUFFIX
+    with pytest.raises(ValueError, match="Invalid encrypted directory name"):
+        backend.decode_directory_name(cipher, encrypted)
+
+
+def test_has_encrypted_files_with_key_ignores_foreign_enc(d):
+    write(os.path.join(d, "foreign.enc"), b"not encrypted by FlashLock")
+    assert not backend.has_encrypted_files(backend.fernet_key(b"k" * 32))
+
+
+@pytest.mark.parametrize("operation",
+                         [backend.encrypt_folder,
+                          backend.decrypt_folder])
+def test_folder_operations_propagate_walk_errors(d, monkeypatch, operation):
+    def broken_walk(*_args, **_kwargs):
+        raise PermissionError("scan denied")
+        yield
+    monkeypatch.setattr(backend.os, "walk", broken_walk)
+    with pytest.raises(PermissionError, match="scan denied"):
+        operation(d, backend.fernet_key(b"k" * 32))
+
+
+def test_encrypt_decrypt_report_errors(d, monkeypatch):
+    def broken_walk(*_args, **_kwargs):
+        raise PermissionError("scan denied")
+        yield
+    monkeypatch.setattr(backend.os, "walk", broken_walk)
+    assert "scan denied" in backend.encrypt("password123")[1]
+    # Metadata from encrypt is valid; the same scan failure is returned by
+    # decrypt.
+    assert "scan denied" in backend.decrypt("password123")[1]
+
+
+def test_restore_payload_fallback_is_retryable(d, monkeypatch):
+    original_link = backend.os.link
+    calls = 0
+
+    def link_once_fails(source, destination):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise OSError(backend.errno.EPERM, "hard links unavailable")
+        return original_link(source, destination)
+    monkeypatch.setattr(backend.os, "link", link_once_fails)
+    payload = {
+        "type": "file",
+        "data": backend.base64.b64encode(b"retry").decode(),
+        "mode": 0o600,
+        "atime": 1000000.0,
+        "mtime": 2000000.0}
+    backend.restore_payload(d, "retry.txt", payload)
+    assert Path(d, "retry.txt").read_bytes() == b"retry"
+
+
+def test_restore_payload_cleans_partial_fallback_file(d, monkeypatch):
+    def no_links(*_args):
+        raise OSError(backend.errno.EPERM, "hard links unavailable")
+    monkeypatch.setattr(backend.os, "link", no_links)
+    real_open = open
+
+    def failing_open(path, mode="r", *args, **kwargs):
+        if path == os.path.join(d, "broken.txt") and mode == "xb":
+            class BrokenFile:
+                def __enter__(self): return self
+                def __exit__(self, *_): return False
+                def write(self, _data): raise OSError("write failed")
+            Path(path).touch()
+            return BrokenFile()
+        return real_open(path, mode, *args, **kwargs)
+    monkeypatch.setattr("builtins.open", failing_open)
+    payload = {"type": "file", "data": backend.base64.b64encode(
+        b"data").decode(), "mode": 0o600, "atime": 1.0, "mtime": 1.0}
+    with pytest.raises(OSError, match="write failed"):
+        backend.restore_payload(d, "broken.txt", payload)
+    assert not os.path.lexists(os.path.join(d, "broken.txt"))
+
+
+def test_reset_rejects_wrong_password_and_preserves_metadata(d):
+    assert backend.encrypt("password123")[0]
+    before = {name: Path(d, name).read_bytes() for name in
+              (backend.SALT_FILE, backend.MARKER_FILE)}
+    ok, message = backend.reset_password("wrong-password")
+    assert not ok and "Wrong current password" in message
+    assert {name: Path(d, name).read_bytes() for name in before} == before

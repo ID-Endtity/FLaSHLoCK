@@ -9,7 +9,11 @@ import flashlock_backend as backend
 def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(backend, "app_dir", lambda: str(tmp_path))
     salt = backend.get_salt(str(tmp_path))
-    backend.write_marker(str(tmp_path), backend.derive_key("old-password", salt))
+    backend.write_marker(
+        str(tmp_path),
+        backend.derive_key(
+            "old-password",
+            salt))
     return tmp_path
 
 
@@ -82,6 +86,6 @@ def test_replace_failure_preserves_old_password(folder, monkeypatch):
 
 def test_reset_still_works_after_change(folder):
     assert backend.change_password("old-password", "new-password")[0]
-    assert backend.reset_password()[0]
+    assert backend.reset_password("new-password")[0]
     assert not backend.has_marker()
     assert not (folder / backend.SALT_FILE).exists()

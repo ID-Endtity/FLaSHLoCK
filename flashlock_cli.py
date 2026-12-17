@@ -13,11 +13,18 @@ def open_frontend():
         import tkinter as tk
         from flashlock_frontend import App
     except Exception as error:
-        print(f"Could not open the graphical interface: {error}", file=sys.stderr)
+        print(
+            f"Could not open the graphical interface: {error}",
+            file=sys.stderr)
         return 1
-    root = tk.Tk()
-    App(root)
-    root.mainloop()
+    try:
+        root = tk.Tk()
+        App(root)
+        root.mainloop()
+    except Exception as error:
+        print(f"Could not run the graphical interface: {error}",
+              file=sys.stderr)
+        return 1
     return 0
 
 
@@ -63,6 +70,14 @@ def password(prompt):
 
 
 def run(args):
+    try:
+        return _run(args)
+    except OSError as error:
+        print(f"File operation failed: {error}", file=sys.stderr)
+        return 1
+
+
+def _run(args):
     if args.command == "encrypt":
         if backend.has_marker():
             secret = password("Password: ")
@@ -91,7 +106,9 @@ def run(args):
             return 1
         secret = password("Current password: ")
         if not args.yes:
-            answer = input("Remove password metadata? This does not decrypt files. [y/n] ")
+            answer = input(
+                "Remove password metadata? This does not decrypt files. "
+                "[y/n]")
             if answer.strip().lower() not in {"", "y", "yes"}:
                 print("Cancelled.")
                 return 0
@@ -114,13 +131,17 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(
         prog="flashlock",
-        description="Encrypt and decrypt files in FlashLock's application directory.",
+        description=("Encrypt and decrypt files in FlashLock's "
+                     "application directory."),
     )
     subparsers = parser.add_subparsers(dest="command")
     for command in ("encrypt", "decrypt", "change-password", "status"):
         subparsers.add_parser(command)
     reset = subparsers.add_parser("reset-password")
-    reset.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
+    reset.add_argument(
+        "--yes",
+        action="store_true",
+        help="skip the confirmation prompt")
     args = parser.parse_args()
     if args.command is None:
         return interactive_menu()

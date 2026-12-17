@@ -19,8 +19,10 @@ from cryptography.fernet import Fernet, InvalidToken
 SALT_FILE = ".flashlock_salt"      # файл с солью (16 случайных байт)
 MARKER_FILE = ".flashlock_marker"  # файл-маркер для проверки пароля
 DIRECTORY_SUFFIX = ".dir.enc"
-MARKER_MSG = b"flashlock-v1"       # фиксированная строка, из которой считается маркер
-ITERATIONS = 200_000               # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
+# фиксированная строка, из которой считается маркер
+MARKER_MSG = b"flashlock-v1"
+# сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
+ITERATIONS = 200_000
 
 PROTECTED_NAMES = {
     SALT_FILE,
@@ -38,7 +40,8 @@ def app_dir():
     """Возвращает папку, в которой лежит программа (корень флешки)."""
     if getattr(sys, "frozen", False):
         if sys.platform == "darwin":
-            bundle = os.path.abspath(os.path.join(sys.executable, "..", "..", ".."))
+            bundle = os.path.abspath(os.path.join(
+                sys.executable, "..", "..", ".."))
             return os.path.dirname(bundle)
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.abspath(__file__))
@@ -180,20 +183,26 @@ def restore_payload(root, original_name, payload):
     times = (payload["atime"], payload["mtime"])
     mode = payload["mode"]
     data = base64.b64decode(payload["data"])
-    with tempfile.TemporaryDirectory(prefix=".flashlock_restore_", dir=root) as staging:
+    with tempfile.TemporaryDirectory(
+            prefix=".flashlock_restore_", dir=root) as staging:
         staged_path = os.path.join(staging, "file")
         with open(staged_path, "wb") as file:
             file.write(data)
         os.utime(staged_path, times)
         if os.name == "nt":
             os.chmod(staged_path, mode)
-            os.rename(staged_path, target_path)  # Windows refuses to replace an existing target.
+            # Windows refuses to replace an existing target.
+            os.rename(staged_path, target_path)
             return
         os.chmod(staged_path, mode)
         try:
             os.link(staged_path, target_path)
         except OSError as error:
-            if error.errno not in {errno.ENOTSUP, errno.EOPNOTSUPP, errno.EPERM, errno.ENOSYS}:
+            if error.errno not in {
+                    errno.ENOTSUP,
+                    errno.EOPNOTSUPP,
+                    errno.EPERM,
+                    errno.ENOSYS}:
                 raise
             # FAT/exFAT cannot publish a file with a hard link.
             destination = open(target_path, "xb")
@@ -237,7 +246,8 @@ def decode_directory_name(cipher, name):
     if not name.endswith(DIRECTORY_SUFFIX):
         return None
     try:
-        original_name = cipher.decrypt(name[:-len(DIRECTORY_SUFFIX)].encode("ascii")).decode("utf-8")
+        original_name = cipher.decrypt(
+            name[:-len(DIRECTORY_SUFFIX)].encode("ascii")).decode("utf-8")
     except (InvalidToken, UnicodeError):
         return None
     if (original_name in ("", ".", "..") or "\0" in original_name
@@ -262,7 +272,8 @@ def encrypt_folder(folder, key):
                 continue
             if decode_directory_name(cipher, name) is not None:
                 continue
-            encrypted_name = cipher.encrypt(name.encode("utf-8")).decode("ascii") + DIRECTORY_SUFFIX
+            encrypted_name = cipher.encrypt(
+                name.encode("utf-8")).decode("ascii") + DIRECTORY_SUFFIX
             destination = os.path.join(root, encrypted_name)
             if os.path.lexists(destination):
                 raise FileExistsError(destination)
@@ -278,7 +289,8 @@ def encrypt_folder(folder, key):
             encrypted_name = cipher.encrypt(name_bytes).decode("ascii")
             payload_bytes = json.dumps(payload).encode("utf-8")
             encrypted_data = cipher.encrypt(payload_bytes)
-            with open(os.path.join(root, encrypted_name + ".enc"), "xb") as file:
+            encrypted_path = os.path.join(root, encrypted_name + ".enc")
+            with open(encrypted_path, "xb") as file:
                 file.write(encrypted_data)
             secure_delete(path)
             count += 1
@@ -326,7 +338,8 @@ def decrypt_folder(folder, key):
             try:
                 payload = json.loads(payload_bytes.decode("utf-8"))
             except (json.JSONDecodeError, UnicodeDecodeError):
-                raise ValueError(f"Unsupported file format (old version?): {name}")
+                raise ValueError(
+                    f"Unsupported file format (old version?): {name}")
             restore_payload(root, original_name, payload)
             os.remove(path)
             count += 1
@@ -381,7 +394,7 @@ def decrypt(password):
 
 
 def has_encrypted_files(key=None):
-    """Check for encrypted entries; pass a key to exclude foreign .enc files."""
+    """Check for encrypted entries; pass a key to exclude foreign files."""
     folder = app_dir()
     if key is not None:
         return _has_files_encrypted_with_key(folder, key)
@@ -397,7 +410,7 @@ def has_encrypted_files(key=None):
 
 
 def _has_files_encrypted_with_key(folder, key):
-    """Check for FlashLock entries without treating foreign ``.enc`` files as ours."""
+    """Check FlashLock entries without treating foreign files as ours."""
     cipher = Fernet(key)
     for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
         dirs[:] = [name for name in dirs
@@ -425,7 +438,8 @@ def change_password(current_password, new_password):
         salt_path = os.path.join(folder, SALT_FILE)
         marker_path = os.path.join(folder, MARKER_FILE)
         if not os.path.exists(salt_path) or not os.path.exists(marker_path):
-            return False, "No password set yet, or password metadata is missing."
+            return False, ("No password set yet, or password metadata is "
+                           "missing.")
         with open(salt_path, "rb") as file:
             salt = file.read()
         old_key = derive_key(current_password, salt)
@@ -434,12 +448,15 @@ def change_password(current_password, new_password):
         if len(new_password) < 8:
             return False, "Use at least 8 characters for the new password."
         if current_password == new_password:
-            return False, "Choose a password different from the current password."
+            return False, ("Choose a password different from the current "
+                           "password.")
         if _has_files_encrypted_with_key(folder, fernet_key(old_key)):
-            return False, "Decrypt your files first — some files are still encrypted."
+            return False, ("Decrypt your files first — some files are still "
+                           "encrypted.")
         new_key = derive_key(new_password, salt)
-        with tempfile.NamedTemporaryFile(mode="wb", dir=folder,
-                                         prefix=".flashlock_change_", delete=False) as file:
+        with tempfile.NamedTemporaryFile(
+                mode="wb", dir=folder, prefix=".flashlock_change_",
+                delete=False) as file:
             temporary_path = file.name
             file.write(make_marker(new_key))
             file.flush()
@@ -469,14 +486,16 @@ def reset_password(current_password):
         salt_path = os.path.join(folder, SALT_FILE)
         marker_path = os.path.join(folder, MARKER_FILE)
         if not os.path.exists(salt_path) or not os.path.exists(marker_path):
-            return False, "No password set yet, or password metadata is missing."
+            return False, ("No password set yet, or password metadata is "
+                           "missing.")
         with open(salt_path, "rb") as file:
             salt = file.read()
         raw_key = derive_key(current_password, salt)
         if not check_marker(folder, raw_key):
             return False, "Wrong current password."
         if has_encrypted_files(fernet_key(raw_key)):
-            return False, "Decrypt your files first — some files are still encrypted."
+            return False, ("Decrypt your files first — some files are still "
+                           "encrypted.")
         if os.path.exists(marker_path):
             os.remove(marker_path)
         if os.path.exists(salt_path):
@@ -484,5 +503,3 @@ def reset_password(current_password):
         return True, "Password reset."
     except Exception as e:
         return False, f"Error: {e}"
-
-
