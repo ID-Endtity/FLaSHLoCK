@@ -34,6 +34,47 @@ def d(monkeypatch, tmp_path):
     return folder
 
 
+@pytest.fixture
+def symlink_available(tmp_path):
+    """Require native symbolic-link support, including OS permissions."""
+    link = tmp_path / "symlink-probe"
+    try:
+        os.symlink("missing-target", link)
+    except OSError as error:
+        unsupported = {
+            backend.errno.EPERM, backend.errno.EACCES,
+            backend.errno.ENOTSUP, backend.errno.ENOSYS,
+        }
+        if error.errno in unsupported or getattr(error, "winerror", None) in {
+                1, 50, 1314}:
+            pytest.skip(f"Native symbolic links unavailable: {error}")
+        raise
+    else:
+        link.unlink()
+
+
+@pytest.fixture
+def filesystem_mode(tmp_path):
+    """Measure the mode this filesystem supports for an ordinary file."""
+    def supported_mode(requested):
+        probe = tmp_path / "mode-probe"
+        probe.write_bytes(b"probe")
+        try:
+            probe.chmod(requested)
+            return stat.S_IMODE(probe.stat().st_mode)
+        finally:
+            probe.chmod(stat.S_IREAD | stat.S_IWRITE)
+            probe.unlink()
+    return supported_mode
+
+
+@pytest.fixture
+def posix_publication(monkeypatch):
+    """Exercise the POSIX publication branch without changing global os."""
+    platform_os = SimpleNamespace(**{**vars(os), "name": "posix"})
+    monkeypatch.setattr(backend, "os", platform_os)
+
+
 def write(path, content):
     """Provide test setup or a reusable test helper."""
     with open(path, "wb") as f:
@@ -227,7 +268,7 @@ def test_foreign_enc_skipped(d):
 
 # ---------- metadata preservation ----------
 
-def test_symlink_preserved(d):
+def test_symlink_preserved(d, symlink_available):
     """Verify symlink preserved."""
     write(os.path.join(d, "target.txt"), b"target content")
     os.symlink("target.txt", os.path.join(d, "link"))
@@ -242,9 +283,10 @@ def test_permissions_preserved(d):
     p = os.path.join(d, "run.sh")
     write(p, b"#!/bin/sh\necho hi\n")
     os.chmod(p, 0o755)
+    expected_mode = stat.S_IMODE(os.stat(p).st_mode)
     backend.encrypt("password123")
     backend.decrypt("password123")
-    assert stat.S_IMODE(os.stat(p).st_mode) == 0o755
+    assert stat.S_IMODE(os.stat(p).st_mode) == expected_mode
 
 
 def test_mtime_preserved(d):
@@ -360,7 +402,8 @@ def test_secure_delete_removes_file(d):
     assert not os.path.exists(path)
 
 
-def test_secure_delete_removes_symlink_without_touching_target(d):
+def test_secure_delete_removes_symlink_without_touching_target(
+        d, symlink_available):
     """Verify secure delete removes symlink without touching target."""
     target = os.path.join(d, "target")
     link = os.path.join(d, "link")
@@ -376,16 +419,17 @@ def test_make_payload_captures_regular_file_metadata(d):
     path = Path(d, "example")
     path.write_bytes(b"payload")
     path.chmod(0o640)
+    expected_mode = stat.S_IMODE(path.stat().st_mode)
     os.utime(path, (123456.0, 234567.0))
     payload = backend.make_payload(str(path))
     assert payload["type"] == "file"
     assert backend.base64.b64decode(payload["data"]) == b"payload"
-    assert payload["mode"] == 0o640
+    assert payload["mode"] == expected_mode
     assert payload["mtime"] == pytest.approx(234567.0)
     assert payload["atime"] == pytest.approx(123456.0)
 
 
-def test_make_payload_captures_symlink_target(d):
+def test_make_payload_captures_symlink_target(d, symlink_available):
     """Verify make payload captures symlink target."""
     os.symlink("missing-target", os.path.join(d, "link"))
     assert backend.make_payload(os.path.join(d, "link")) == {
@@ -393,7 +437,7 @@ def test_make_payload_captures_symlink_target(d):
     }
 
 
-def test_restore_payload_regular_file(d):
+def test_restore_payload_regular_file(d, filesystem_mode):
     """Verify restore payload regular file."""
     backend.restore_payload(d, "restored", {
         "type": "file", "data": backend.base64.b64encode(b"restored").decode(),
@@ -401,7 +445,7 @@ def test_restore_payload_regular_file(d):
     })
     path = Path(d, "restored")
     assert path.read_bytes() == b"restored"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o640
+    assert stat.S_IMODE(path.stat().st_mode) == filesystem_mode(0o640)
     assert path.stat().st_mtime == pytest.approx(234567.0)
     assert not list(Path(d).glob(".flashlock_restore_*"))
 
@@ -424,7 +468,7 @@ def test_decrypt_uses_next_available_filename(d):
     assert not list(root.glob("*.enc"))
 
 
-def test_restore_payload_symlink(d):
+def test_restore_payload_symlink(d, symlink_available):
     """Verify restore payload symlink."""
     backend.restore_payload(d, "link", {"type": "symlink", "target": "target"})
     assert os.path.islink(os.path.join(d, "link"))
@@ -579,7 +623,8 @@ def test_encrypt_decrypt_report_errors(d, monkeypatch):
         backend.decrypt("password123")
 
 
-def test_restore_payload_fallback_is_retryable(d, monkeypatch):
+def test_restore_payload_fallback_is_retryable(
+        d, monkeypatch, posix_publication):
     """Verify restore payload fallback is retryable."""
     original_link = backend.os.link
     calls = 0
@@ -600,9 +645,11 @@ def test_restore_payload_fallback_is_retryable(d, monkeypatch):
         "mtime": 2000000.0}
     backend.restore_payload(d, "retry.txt", payload)
     assert Path(d, "retry.txt").read_bytes() == b"retry"
+    assert calls == 1
 
 
-def test_restore_payload_cleans_partial_fallback_file(d, monkeypatch):
+def test_restore_payload_cleans_partial_fallback_file(
+        d, monkeypatch, posix_publication):
     """Verify restore payload cleans partial fallback file."""
     def no_links(*_args):
         """Provide test setup or a reusable test helper."""
@@ -636,6 +683,7 @@ def test_restore_payload_cleans_partial_fallback_file(d, monkeypatch):
     with pytest.raises(OSError, match="write failed"):
         backend.restore_payload(d, "broken.txt", payload)
     assert not os.path.lexists(os.path.join(d, "broken.txt"))
+    assert not list(Path(d).glob(".flashlock_restore_*"))
 
 
 def test_reset_rejects_wrong_password_and_preserves_metadata(d):
