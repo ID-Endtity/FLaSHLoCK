@@ -165,10 +165,11 @@ def test_run_rejects_invalid_input(monkeypatch, capsys, backend, command, action
     assert message in capsys.readouterr().err
 
 
-def test_run_reset_cancelled(monkeypatch, capsys, backend):
+@pytest.mark.parametrize("reply", ["n", "", "  "])
+def test_run_reset_cancelled(monkeypatch, capsys, backend, reply):
     backend.has_marker.return_value = True
     monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
-    monkeypatch.setattr("builtins.input", Mock(return_value="n"))
+    monkeypatch.setattr("builtins.input", Mock(return_value=reply))
     assert cli.run(argparse.Namespace(command="reset-password", yes=False)) == 0
     backend.reset_password.assert_not_called()
     assert "Cancelled." in capsys.readouterr().out

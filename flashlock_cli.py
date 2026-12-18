@@ -161,10 +161,10 @@ def _run(args):
             try:
                 answer = input(
                     "Remove password metadata? This does not decrypt files. "
-                    "[y/n]")
+                    "[y/N]")
             except (EOFError, KeyboardInterrupt) as error:
                 raise FlashLockError("Cancelled.") from error
-            if answer.strip().lower() not in {"", "y", "yes"}:
+            if answer.strip().lower() not in {"y", "yes"}:
                 print("Cancelled.")
                 return 0
         ok, message = backend.reset_password(secret)
