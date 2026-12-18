@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashLock API reference</title>
+<style>
+body { max-width: 62rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+pre { padding: 1rem; background: #f3f5f7; border-radius: .4rem; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>FlashLock API reference</h1>
+<p>Generated with Python pydoc from the application source.</p>
+<nav><a href="#flashlock_backend">flashlock_backend</a> · <a href="#flashlock_cli">flashlock_cli</a> · <a href="#flashlock_frontend">flashlock_frontend</a></nav>
+<section id="flashlock_backend"><h2>flashlock_backend</h2><pre>FlashLock backend — вся логика шифрования, без интерфейса.
+
+Фронтенд (frontend.py) запрашивает и проверяет пароль, а затем вызывает
+backend.encrypt() или backend.decrypt(). Всё остальное находится здесь.
+
+Python Library Documentation: function app_dir in module flashlock_backend
+
+app_dir()
+    Return the directory used for FlashLock data and encrypted files.
+
+    Returns:
+        Absolute path to the application directory.
+
+
+Python Library Documentation: function resolve_working_directory in module flashlock_backend
+
+resolve_working_directory(directory)
+    Resolve a user-supplied path to an existing directory.
+
+    Args:
+        directory: Absolute, relative, or tilde-prefixed directory path.
+
+    Returns:
+        Absolute path to the selected directory.
+
+    Raises:
+        OSError: If the directory is missing or inaccessible.
+        RuntimeError: If the home directory cannot be resolved.
+
+
+Python Library Documentation: function use_working_directory in module flashlock_backend
+
+use_working_directory(directory)
+    Set the working directory for one CLI invocation.
+
+    Args:
+        directory: Path to an existing directory, or None for the default.
+
+    Yields:
+        The active directory for backend operations.
+
+
+Python Library Documentation: function get_salt in module flashlock_backend
+
+get_salt(folder)
+    Read the key-derivation salt or create it on first use.
+
+    Args:
+        folder: Directory containing the salt file.
+
+    Returns:
+        Existing or newly generated 16-byte salt.
+
+    Raises:
+        OSError: If the salt file cannot be read or created.
+
+
+Python Library Documentation: function derive_key in module flashlock_backend
+
+derive_key(password, salt)
+    Derive a 32-byte encryption key using PBKDF2-HMAC-SHA256.
+
+    Args:
+        password: User password as text.
+        salt: Salt bytes used for key derivation.
+
+    Returns:
+        32-byte derived key.
+
+
+Python Library Documentation: function fernet_key in module flashlock_backend
+
+fernet_key(raw_key)
+    Encode a raw key in the URL-safe Base64 format Fernet requires.
+
+    Args:
+        raw_key: Raw 32-byte encryption key.
+
+    Returns:
+        URL-safe Base64 encoded key.
+
+
+Python Library Documentation: function make_marker in module flashlock_backend
+
+make_marker(raw_key)
+    Create the HMAC password-verification marker.
+
+    Args:
+        raw_key: Derived encryption key.
+
+    Returns:
+        32-byte HMAC-SHA256 digest.
+
+
+Python Library Documentation: function write_marker in module flashlock_backend
+
+write_marker(folder, raw_key)
+    Write a password-verification marker into the application directory.
+
+    Args:
+        folder: Directory where the marker is written.
+        raw_key: Derived encryption key used to create the marker.
+
+    Raises:
+        OSError: If the marker cannot be written.
+
+
+Python Library Documentation: function check_marker in module flashlock_backend
+
+check_marker(folder, raw_key)
+    Check whether a key matches the stored password marker.
+
+    Args:
+        folder: Directory containing the marker.
+        raw_key: Candidate derived encryption key.
+
+    Returns:
+        True when the marker matches, otherwise False.
+
+    Raises:
+        OSError: If an existing marker cannot be read.
+
+
+Python Library Documentation: function has_marker in module flashlock_backend
+
+has_marker()
+    Return whether FlashLock has a stored password marker.
+
+    Returns:
+        True if the marker exists in the application directory.
+
+
+Python Library Documentation: function secure_delete in module flashlock_backend
+
+secure_delete(path)
+    Best-effort overwrite and remove a file, or remove a symlink.
+
+    Overwriting cannot guarantee physical erasure on flash storage because
+    wear-leveling may retain earlier blocks.
+
+    Args:
+        path: File or symbolic link to remove.
+
+    Raises:
+        OSError: If the path cannot ultimately be removed.
+
+
+Python Library Documentation: function make_payload in module flashlock_backend
+
+make_payload(path)
+    Build the encrypted payload for a file or symbolic link.
+
+    Args:
+        path: Source file or symbolic link.
+
+    Returns:
+        Dictionary containing file data and metadata, or a symlink target.
+
+    Raises:
+        OSError: If the source cannot be inspected or read.
+
+
+Python Library Documentation: function restore_payload in module flashlock_backend
+
+restore_payload(root, original_name, payload)
+    Restore a file or symbolic link from its decrypted payload.
+
+    Args:
+        root: Destination directory.
+        original_name: Restored entry name.
+        payload: Decoded file or symlink payload.
+
+    Raises:
+        OSError: If the entry cannot be created or its metadata restored.
+        KeyError: If required payload fields are missing.
+
+
+Python Library Documentation: function _windows_hidden_or_system in module flashlock_backend
+
+_windows_hidden_or_system(path)
+    Return whether a Windows path has hidden or system attributes.
+
+    Args:
+        path: Filesystem path to inspect.
+
+    Returns:
+        True when the path has a hidden or system attribute.
+
+
+Python Library Documentation: function is_hidden_entry in module flashlock_backend
+
+is_hidden_entry(path, name, platform=None)
+    Determine whether an entry should be excluded from processing.
+
+    Args:
+        path: Full path to the filesystem entry.
+        name: Entry name.
+        platform: Optional platform identifier, defaulting to the host.
+
+    Returns:
+        True for dotfiles or Windows hidden/system entries.
+
+
+Python Library Documentation: function visible_directory in module flashlock_backend
+
+visible_directory(path, name)
+    Return whether a directory should be traversed.
+
+    Args:
+        path: Full directory path.
+        name: Directory name.
+
+    Returns:
+        False for hidden entries, application bundles, Python caches,
+    and the documentation shipped with the source project.
+
+
+Python Library Documentation: function raise_walk_error in module flashlock_backend
+
+raise_walk_error(error)
+    Re-raise an error reported by ``os.walk``.
+
+    Args:
+        error: Filesystem error reported during directory traversal.
+
+    Raises:
+        OSError: Always raises the supplied error.
+
+
+Python Library Documentation: function decode_directory_name in module flashlock_backend
+
+decode_directory_name(cipher, name)
+    Decrypt and validate a directory name with the FlashLock suffix.
+
+    Args:
+        cipher: Fernet cipher for the active key.
+        name: Encrypted directory entry name.
+
+    Returns:
+        Original directory name, or None for a foreign/invalid token.
+
+    Raises:
+        ValueError: If a valid token decodes to an unsafe path component.
+
+
+Python Library Documentation: function encrypt_folder in module flashlock_backend
+
+encrypt_folder(folder, key)
+    Encrypt visible files and directory names below a folder.
+
+    Args:
+        folder: Root directory to process.
+        key: URL-safe Fernet key.
+
+    Returns:
+        Number of encrypted files.
+
+    Raises:
+        OSError: If traversal or a filesystem operation fails.
+        ValueError: If an encrypted directory name is unsafe.
+
+
+Python Library Documentation: function decrypt_folder in module flashlock_backend
+
+decrypt_folder(folder, key)
+    Decrypt FlashLock files and restore encrypted directory names.
+
+    Args:
+        folder: Root directory to process.
+        key: URL-safe Fernet key.
+
+    Returns:
+        Number of restored files.
+
+    Raises:
+        OSError: If traversal or a filesystem operation fails.
+        ValueError: If encrypted data is corrupt or unsupported.
+
+
+Python Library Documentation: function encrypt in module flashlock_backend
+
+encrypt(password)
+    Encrypt files in the application directory with a password.
+
+    Args:
+        password: Password used to derive the encryption key.
+
+    Returns:
+        Pair of success flag and user-facing result message.
+
+
+Python Library Documentation: function decrypt in module flashlock_backend
+
+decrypt(password)
+    Decrypt files in the application directory with a password.
+
+    Args:
+        password: Password used to derive the decryption key.
+
+    Returns:
+        Pair of success flag and user-facing result message.
+
+
+Python Library Documentation: function has_encrypted_files in module flashlock_backend
+
+has_encrypted_files(key=None)
+    Check whether encrypted files or directories are present.
+
+    Args:
+        key: Optional Fernet key used to ignore unrelated ``.enc`` files.
+
+    Returns:
+        True if encrypted entries are found.
+
+    Raises:
+        OSError: If directory traversal fails.
+
+
+Python Library Documentation: function _has_files_encrypted_with_key in module flashlock_backend
+
+_has_files_encrypted_with_key(folder, key)
+    Check for encrypted entries created with a specific key.
+
+    Args:
+        folder: Directory tree to inspect.
+        key: URL-safe Fernet key.
+
+    Returns:
+        True if at least one entry decrypts as a FlashLock name.
+
+    Raises:
+        OSError: If directory traversal fails.
+
+
+Python Library Documentation: function change_password in module flashlock_backend
+
+change_password(current_password, new_password)
+    Change the password marker after all FlashLock data is decrypted.
+
+    Args:
+        current_password: Existing password.
+        new_password: Replacement password, at least eight characters long.
+
+    Returns:
+        Pair of success flag and user-facing result message.
+
+
+Python Library Documentation: function reset_password in module flashlock_backend
+
+reset_password(current_password)
+    Remove password metadata after verifying the current password.
+
+    Args:
+        current_password: Password used to verify ownership of the marker.
+
+    Returns:
+        Pair of success flag and user-facing result message.
+</pre></section><section id="flashlock_cli"><h2>flashlock_cli</h2><pre>Command-line interface for FlashLock.
+
+Python Library Documentation: function open_frontend in module flashlock_cli
+
+open_frontend()
+    Launch the Tkinter interface and report startup failures.
+
+    Returns:
+        Process-style status code: zero on success, one on failure.
+
+
+Python Library Documentation: function interactive_menu in module flashlock_cli
+
+interactive_menu()
+    Run the interactive terminal menu until the user exits.
+
+    Returns:
+        Process-style status code.
+
+
+Python Library Documentation: function password in module flashlock_cli
+
+password(prompt)
+    Read a password without displaying it in the terminal.
+
+    Args:
+        prompt: Prompt shown before reading input.
+
+    Returns:
+        Entered password.
+
+    Raises:
+        SystemExit: If input is cancelled with Ctrl+C or EOF.
+
+
+Python Library Documentation: function run in module flashlock_cli
+
+run(args)
+    Run one CLI command and convert filesystem errors to a status code.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Zero on success, one on failure.
+
+
+Python Library Documentation: function _run in module flashlock_cli
+
+_run(args)
+    Execute a parsed command after collecting any required passwords.
+
+    Args:
+        args: Parsed command-line arguments.
+
+    Returns:
+        Zero on success, one on failure.
+
+
+Python Library Documentation: function add_directory_argument in module flashlock_cli
+
+add_directory_argument(parser, default=&#x27;==SUPPRESS==&#x27;)
+    Register a directory option on the main parser or a subcommand.
+
+    Args:
+        parser: Parser that accepts the option.
+        default: Value to use when the option is omitted.
+
+
+Python Library Documentation: function main in module flashlock_cli
+
+main()
+    Parse command-line arguments and dispatch the requested operation.
+
+    Returns:
+        Process-style status code.
+</pre></section><section id="flashlock_frontend"><h2>flashlock_frontend</h2><pre>Python Library Documentation: class App in module flashlock_frontend
+
+class App(builtins.object)
+ |  App(root)
+ |
+ |  Tkinter interface for encrypting files and managing passwords.
+ |
+ |  Methods defined here:
+ |
+ |  __init__(self, root)
+ |      Initialize the main window and create its controls.
+ |
+ |      Args:
+ |          root: Tkinter root window owned by the application.
+ |
+ |  change_pwd(self, menu_window)
+ |      Open and process the password-change dialog.
+ |
+ |      Args:
+ |          menu_window: Password-choice dialog to close after validation.
+ |
+ |  check(self, type)
+ |      Open a password prompt for encryption or decryption.
+ |
+ |      Args:
+ |          type: One for encryption, two for decryption.
+ |
+ |  encr(self)
+ |      Start encryption setup or request the existing password.
+ |
+ |  menu(self)
+ |      Build the main window&#x27;s buttons and working-directory label.
+ |
+ |  password_menu(self)
+ |      Show the password change and reset choices.
+ |
+ |  reset_pwd(self, menu_window=None)
+ |      Confirm and perform password reset.
+ |
+ |      Args:
+ |          menu_window: Optional password-choice dialog to close on success.
+ |
+ |  set_pwd(self)
+ |      Open the first-run dialog for setting and confirming a password.
+ |
+ |  show_password(self, checker, entry)
+ |      Toggle password visibility for an entry widget.
+ |
+ |      Args:
+ |          checker: Tk variable indicating whether the password is visible.
+ |          entry: Entry widget whose visibility is changed.
+ |
+ |  show_result(self, ok, message)
+ |      Show an operation result in an information or error dialog.
+ |
+ |      Args:
+ |          ok: Whether the operation succeeded.
+ |          message: Result text to display.
+ |
+ |  submit_set_pwd(self, pwd1, pwd2)
+ |      Validate the first password and begin encryption.
+ |
+ |      Args:
+ |          pwd1: New password.
+ |          pwd2: Confirmation of the new password.
+ |
+ |  verify_pwd(self, entered, type)
+ |      Run encryption or decryption with the entered password.
+ |
+ |      Args:
+ |          entered: Password entered by the user.
+ |          type: One for encryption, two for decryption.
+ |
+ |  ----------------------------------------------------------------------
+ |  Data descriptors defined here:
+ |
+ |  __dict__
+ |      dictionary for instance variables
+ |
+ |  __weakref__
+ |      list of weak references to the object
+
+
+Python Library Documentation: function main in module flashlock_frontend
+
+main()
+    Create the Tkinter root window and start the event loop.
+</pre></section>
+</body>
+</html>

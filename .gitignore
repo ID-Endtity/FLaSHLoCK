@@ -1,24 +1,28 @@
+# Python environments and test artifacts
 __pycache__/
 .pytest_cache/
-*.pyc
+*.py[cod]
 .venv/
 venv/
+.coverage
+.coverage.*
+/htmlcov/
+
+# Local builds and macOS metadata
 dist/
 build/
-documentation/_build/
-documentation/.buildinfo
-documentation/.doctrees/
-documentation/_static/
-documentation/_sources/
-documentation/*.html
-documentation/*.inv
-documentation/searchindex.js
 *.spec
 .DS_Store
+/FlashLock.app/
+/FlashLock.exe
+/FlashLock.zip
+
+# Local demo created by the README walkthrough
+/flashlock-demo/
 
 # FlashLock runtime state
 .flashlock_salt
 .flashlock_marker
+.flashlock_change_*
+.flashlock_restore_*/
 *.enc
-FlashLock.spec
-FlashLock.zip

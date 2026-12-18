@@ -37,7 +37,7 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | Feature | Status | Notes |
 |---|---|---|
 | File encryption and decryption | ✅ Implemented | Files become `.enc`; decryption restores their contents and names. |
-| File-name hiding | ✅ Implemented | Names are stored as Fernet tokens. Folder names remain visible. |
+| File-name hiding | ✅ Implemented | File names are stored as Fernet tokens. |
 | Password verification | ✅ Implemented | An HMAC marker is stored; the password itself is not. |
 | Password state after restart | ✅ Implemented | Presence of the marker indicates that a password was set. |
 | Password reset | ✅ Implemented | Removes marker and salt only when no `.enc` files remain. |
@@ -48,13 +48,13 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
 | Automated tests | ✅ Present | Pytest covers backend behavior, password changes, and the CLI. Run the command below for the current pass count. |
 | Windows executable | ⚠️ Unverified | README documents a PyInstaller command, but no Windows build or runtime test is included here. |
-| Folder-name encryption | ❌ Not implemented | Folder names and directory structure stay visible. |
+| Folder-name encryption | ✅ Implemented | Visible subfolder names are encrypted. The directory structure stays visible. |
 | CLI | ✅ Implemented | See the command-line section below. |
 
 To check the tests locally:
 
 ```bash
-pytest test_backend.py test_password_change.py test_cli.py -v
+pytest -v
 ```
 
 ## How it works
@@ -90,8 +90,8 @@ Press **Encrypt**, type a password (8+ chars; twice the first time), then
 
 ## Use from the terminal (CLI)
 
-The CLI runs against the same application directory as the GUI. From the source
-folder, use `python flashlock_cli.py <command>`:
+FlashLock uses its application directory by default. From the source folder,
+use `python flashlock_cli.py <command>`.
 
 ```bash
 python flashlock_cli.py status
@@ -99,6 +99,37 @@ python flashlock_cli.py encrypt
 python flashlock_cli.py decrypt
 python flashlock_cli.py change-password
 python flashlock_cli.py reset-password
+```
+
+Use `--directory PATH` (or `-d PATH`) to work on an existing directory.
+The files, salt, and password marker all live in that directory.
+
+```bash
+python flashlock_cli.py status --directory "./demo files"
+python flashlock_cli.py encrypt --directory "./demo files"
+python flashlock_cli.py decrypt --directory "./demo files"
+```
+
+Running `python flashlock_cli.py --directory "./demo files"` opens the menu
+for that directory. The GUI uses the same directory if opened from that menu.
+
+### Example session
+
+Create a separate folder with one sample file, then encrypt it and restore it
+with the same password. The following transcript omits the password prompts
+and shortens the displayed absolute path.
+
+```text
+$ mkdir -p flashlock-demo
+$ printf 'Sample note\n' > flashlock-demo/notes.txt
+$ python flashlock_cli.py encrypt -d flashlock-demo
+Encrypted files: 1
+$ python flashlock_cli.py status -d flashlock-demo
+Directory: …/flashlock-demo
+Password set: yes
+Encrypted files present: yes
+$ python flashlock_cli.py decrypt -d flashlock-demo
+Decrypted files: 1
 ```
 
 Passwords are entered through a hidden prompt and are not placed in shell
@@ -130,22 +161,13 @@ available. The existing salt is retained during a password change.
 ## Run the tests
 
 ```bash
-pytest test_backend.py test_password_change.py test_cli.py -v
+pytest -v
 ```
 
 ## Code documentation
 
-Python modules, functions, and classes document their interfaces with Google
-Style docstrings. Generate the HTML API reference from the repository root with:
-
-```bash
-python -m pip install -r requirements.txt
-make -C documentation html
-```
-
-Open `documentation/index.html` after the build. On Windows, run
-`documentation\\make.bat html`. Sphinx source files are stored in
-`documentation/source/`.
+Open the [HTML API reference](docs/index.html) in a browser. Python’s pydoc
+generated it from the Google-style docstrings in the backend, CLI, and GUI.
 
 ## Build a standalone app (optional)
 
@@ -168,8 +190,8 @@ pyinstaller --name flashlock flashlock_cli.py
 - Encrypted names are longer than the originals. The file system can reject
   them if they exceed its name or path length limits.
 The original `test_permissions_preserved` checks Unix mode `0755`, which is not
-represented the same way on Windows. To run the other backend tests on Windows:
+represented the same way on Windows. To run the remaining tests on Windows:
 
 ```bash
-pytest test_backend.py test_password_change.py test_cli.py -v -k "not test_permissions_preserved"
+pytest -v -k "not test_permissions_preserved"
 ```

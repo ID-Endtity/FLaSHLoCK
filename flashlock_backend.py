@@ -13,6 +13,9 @@ import os
 import stat
 import sys
 import tempfile
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -23,6 +26,7 @@ DIRECTORY_SUFFIX = ".dir.enc"
 MARKER_MSG = b"flashlock-v1"
 # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 ITERATIONS = 200_000
+_working_directory = ContextVar("working_directory", default=None)
 
 PROTECTED_NAMES = {
     SALT_FILE,
@@ -32,6 +36,7 @@ PROTECTED_NAMES = {
     "flashlock_backend.py", "frontend.py", "backend.py",
     "README.md", "requirements.txt", "build.sh",
     "test_backend.py", "test_password_change.py", "test_cli.py",
+    "test_frontend.py", "test_sample.py",
     "FlashLock.app",
 }
 
@@ -42,6 +47,9 @@ def app_dir():
     Returns:
         Absolute path to the application directory.
     """
+    selected_directory = _working_directory.get()
+    if selected_directory is not None:
+        return selected_directory
     if getattr(sys, "frozen", False):
         if sys.platform == "darwin":
             bundle = os.path.abspath(os.path.join(
@@ -49,6 +57,47 @@ def app_dir():
             return os.path.dirname(bundle)
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.abspath(__file__))
+
+
+def resolve_working_directory(directory):
+    """Resolve a user-supplied path to an existing directory.
+
+    Args:
+        directory: Absolute, relative, or tilde-prefixed directory path.
+
+    Returns:
+        Absolute path to the selected directory.
+
+    Raises:
+        OSError: If the directory is missing or inaccessible.
+        RuntimeError: If the home directory cannot be resolved.
+    """
+    path = Path(directory).expanduser().resolve(strict=True)
+    if not stat.S_ISDIR(path.stat().st_mode):
+        raise NotADirectoryError(errno.ENOTDIR, os.strerror(errno.ENOTDIR),
+                                 str(path))
+    return str(path)
+
+
+@contextmanager
+def use_working_directory(directory):
+    """Set the working directory for one CLI invocation.
+
+    Args:
+        directory: Path to an existing directory, or None for the default.
+
+    Yields:
+        The active directory for backend operations.
+    """
+    if directory is None:
+        yield app_dir()
+        return
+    resolved = resolve_working_directory(directory)
+    token = _working_directory.set(resolved)
+    try:
+        yield resolved
+    finally:
+        _working_directory.reset(token)
 
 
 def get_salt(folder):
@@ -312,8 +361,15 @@ def visible_directory(path, name):
         name: Directory name.
 
     Returns:
-        False for hidden entries and macOS application bundles.
+        False for hidden entries, application bundles, Python caches,
+        and the documentation shipped with the source project.
     """
+    if name == "__pycache__":
+        return False
+    if name == "docs":
+        source_docs = Path(__file__).resolve().with_name("docs")
+        if Path(path).resolve() == source_docs:
+            return False
     return not is_hidden_entry(path, name) and not name.endswith(".app")
 
 

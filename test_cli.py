@@ -205,3 +205,40 @@ def test_cli_encrypt_and_decrypt_round_trip(monkeypatch, tmp_path):
     assert cli.main() == 0
     assert path.read_bytes() == b"test data"
     assert not list(tmp_path.glob("*.enc"))
+
+
+def test_directory_option_keeps_files_and_metadata_in_selected_folder(
+    monkeypatch, tmp_path,
+):
+    monkeypatch.chdir(tmp_path)
+    default_directory = cli.backend.app_dir()
+    selected = tmp_path / "chosen folder"
+    selected.mkdir()
+    source = selected / "example.txt"
+    source.write_bytes(b"selected folder data")
+    monkeypatch.setattr(cli.getpass, "getpass", Mock(return_value="test-password"))
+
+    for command in ("encrypt", "decrypt", "reset-password"):
+        argv = ["flashlock", "--directory", selected.name, command]
+        if command == "reset-password":
+            argv.append("--yes")
+        monkeypatch.setattr(sys, "argv", argv)
+        assert cli.main() == 0
+        assert cli.backend.app_dir() == default_directory
+
+    assert source.read_bytes() == b"selected folder data"
+    assert not list(selected.glob("*.enc"))
+    assert not (selected / cli.backend.MARKER_FILE).exists()
+    assert not (tmp_path / cli.backend.MARKER_FILE).exists()
+
+
+@pytest.mark.parametrize("exists_as_file", [True, False])
+def test_directory_option_rejects_unusable_path(
+    monkeypatch, tmp_path, capsys, exists_as_file,
+):
+    path = tmp_path / "invalid"
+    if exists_as_file:
+        path.touch()
+    monkeypatch.setattr(sys, "argv", ["flashlock", "-d", str(path), "status"])
+    assert cli.main() == 1
+    assert "Could not use working directory:" in capsys.readouterr().err

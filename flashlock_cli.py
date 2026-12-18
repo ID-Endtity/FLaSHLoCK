@@ -164,6 +164,19 @@ def _run(args):
     return 0 if ok else 1
 
 
+def add_directory_argument(parser, default=argparse.SUPPRESS):
+    """Register a directory option on the main parser or a subcommand.
+
+    Args:
+        parser: Parser that accepts the option.
+        default: Value to use when the option is omitted.
+    """
+    parser.add_argument(
+        "-d", "--directory", metavar="PATH", default=default,
+        help="use PATH for files and password metadata",
+    )
+
+
 def main():
     """Parse command-line arguments and dispatch the requested operation.
 
@@ -173,20 +186,28 @@ def main():
     parser = argparse.ArgumentParser(
         prog="flashlock",
         description=("Encrypt and decrypt files in FlashLock's "
-                     "application directory."),
+                     "working directory."),
     )
+    add_directory_argument(parser, default=None)
     subparsers = parser.add_subparsers(dest="command")
     for command in ("encrypt", "decrypt", "change-password", "status"):
-        subparsers.add_parser(command)
+        add_directory_argument(subparsers.add_parser(command))
     reset = subparsers.add_parser("reset-password")
+    add_directory_argument(reset)
     reset.add_argument(
         "--yes",
         action="store_true",
         help="skip the confirmation prompt")
     args = parser.parse_args()
-    if args.command is None:
-        return interactive_menu()
-    return run(args)
+    try:
+        with backend.use_working_directory(args.directory):
+            del args.directory
+            if args.command is None:
+                return interactive_menu()
+            return run(args)
+    except (OSError, RuntimeError) as error:
+        print(f"Could not use working directory: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

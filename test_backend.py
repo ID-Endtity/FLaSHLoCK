@@ -426,6 +426,31 @@ def test_visible_directory_excludes_app_bundles():
     assert backend.visible_directory("Documents", "Documents")
 
 
+def test_encrypt_keeps_project_files_and_encrypts_sample_data(d, monkeypatch):
+    root = Path(d)
+    monkeypatch.setattr(backend, "__file__", str(root / "flashlock_backend.py"))
+    protected = ("test_frontend.py", "test_sample.py", "docs/index.html",
+                 "__pycache__/flashlock_backend.pyc")
+    for name in protected:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("project file", encoding="utf-8")
+    sample = root / "test_sample.txt"
+    sample.write_text("sample text", encoding="utf-8")
+    user_docs = root / "personal" / "docs"
+    user_docs.mkdir(parents=True)
+    (user_docs / "notes.txt").write_text("private notes", encoding="utf-8")
+
+    assert backend.encrypt("password123")[0]
+    assert all((root / name).read_text(encoding="utf-8") == "project file"
+               for name in protected)
+    assert not sample.exists()
+    assert len(list(root.rglob("*.dir.enc"))) == 2
+    assert backend.decrypt("password123")[0]
+    assert sample.read_text(encoding="utf-8") == "sample text"
+    assert (user_docs / "notes.txt").read_text(encoding="utf-8") == "private notes"
+
+
 def test_raise_walk_error_raises_original_error():
     """Verify raise walk error raises original error."""
     error = PermissionError("denied")

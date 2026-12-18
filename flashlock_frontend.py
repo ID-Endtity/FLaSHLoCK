@@ -312,6 +312,7 @@ class App:
             pady=8)
 
         def submit():
+            """Validate password confirmation and submit the change."""
             current, new, confirm = (entry.get() for entry in entries)
             if new != confirm:
                 messagebox.showerror(
