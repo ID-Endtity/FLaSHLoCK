@@ -76,6 +76,12 @@ def screen(monkeypatch):
             if variable is not None:
                 variable.set("")
 
+        def winfo_exists(self):
+            return not self.closed
+
+        def lift(self):
+            self.raised = True
+
         def destroy(self):
             self.closed = True
 
@@ -93,7 +99,8 @@ def screen(monkeypatch):
     monkeypatch.setattr(ui.tk, "IntVar", Variable)
     for name in ("showinfo", "showerror", "showwarning", "askyesno"):
         monkeypatch.setattr(ui.messagebox, name, Mock(return_value=True))
-    monkeypatch.setattr(ui.simpledialog, "askstring", Mock(return_value="old-password"))
+    dialog = Mock(return_value=SimpleNamespace(result="old-password"))
+    monkeypatch.setattr(ui, "ResetDialog", dialog)
     for name, result in {
         "app_dir": "/test/flashlock",
         "has_marker": True,
@@ -321,18 +328,23 @@ def test_password_menu_routes_change_reset_and_cancel(screen, monkeypatch):
     assert window.closed
 
 
-@pytest.mark.parametrize("reason", ["encrypted", "scan_error"])
-def test_change_pwd_keeps_menu_when_scan_blocks_change(screen, reason):
-    menu = ui.tk.Toplevel(screen.root)
-    if reason == "encrypted":
-        ui.flashlock_backend.has_encrypted_files.return_value = True
-    else:
-        ui.flashlock_backend.has_encrypted_files.side_effect = OSError("denied")
-    screen.app.change_pwd(menu)
-    assert not menu.closed
-    ui.flashlock_backend.change_password.assert_not_called()
-    ui.messagebox.showerror.assert_called_once()
-    assert ui.messagebox.showerror.call_args.kwargs["parent"] is menu
+def test_change_checks_files_after_password_entry(screen):
+    ui.flashlock_backend.has_encrypted_files.return_value = True
+    _, window, entries = open_change(screen)
+    ui.flashlock_backend.has_encrypted_files.assert_not_called()
+    screen.button("Change password", window).invoke()
+    ui.flashlock_backend.change_password.assert_called_once()
+
+
+def test_modal_password_windows(screen):
+    screen.app.set_pwd()
+    first = screen.app.win_set_pwd
+    screen.app.set_pwd()
+    assert first is screen.app.win_set_pwd and first.raised
+    assert screen.app.win_set_pwd.modal
+    screen.app.win_set_pwd.destroy()
+    screen.app.check(2)
+    assert screen.app.win_check.modal
 
 
 def test_change_pwd_creates_masked_modal_form_and_cancel(screen):
@@ -399,12 +411,12 @@ def test_reset_pwd_requires_marker(screen):
 def test_reset_pwd_cancel_confirmation(screen):
     ui.messagebox.askyesno.return_value = False
     screen.app.reset_pwd()
-    ui.simpledialog.askstring.assert_not_called()
+    ui.ResetDialog.assert_not_called()
     ui.flashlock_backend.reset_password.assert_not_called()
 
 
 def test_reset_pwd_cancel_password_prompt(screen):
-    ui.simpledialog.askstring.return_value = None
+    ui.ResetDialog.return_value.result = None
     screen.app.reset_pwd()
     ui.flashlock_backend.reset_password.assert_not_called()
 
@@ -419,8 +431,8 @@ def test_reset_pwd_passes_current_password_and_handles_result(screen, with_menu,
         ui.flashlock_backend.reset_password.side_effect = ui.FlashLockError("reset result")
     screen.app.reset_pwd(menu)
     ui.flashlock_backend.reset_password.assert_called_once_with("old-password")
-    assert ui.simpledialog.askstring.call_args.kwargs["show"] == "*"
-    assert ui.simpledialog.askstring.call_args.kwargs["parent"] is (menu or screen.root)
+    ui.ResetDialog.assert_called_once_with(
+        menu or screen.root, "Reset password")
     if menu is not None:
         assert menu.closed is ok
     shown = ui.messagebox.showinfo if ok else ui.messagebox.showerror
@@ -428,7 +440,7 @@ def test_reset_pwd_passes_current_password_and_handles_result(screen, with_menu,
 
 
 def test_reset_pwd_empty_password_is_checked_by_backend(screen):
-    ui.simpledialog.askstring.return_value = ""
+    ui.ResetDialog.return_value.result = ""
     ui.flashlock_backend.reset_password.side_effect = ui.FlashLockError("Wrong current password.")
     screen.app.reset_pwd()
     ui.flashlock_backend.reset_password.assert_called_once_with("")
@@ -461,3 +473,15 @@ def test_script_entrypoint_starts_mocked_window(screen):
     root = next(w for w in screen.widgets[count:] if w.kind == "Tk")
     assert root.caption == "Password check"
     root.mainloop.assert_called_once_with()
+
+
+def test_reset_show_and_hide():
+    dialog = Mock()
+    dialog.visible.get.side_effect = [True, False]
+    for mask in ("", "*"):
+        ui.ResetDialog.toggle(dialog)
+        dialog.entry.config.assert_called_with(show=mask)
+    dialog.entry.get.return_value = "example"
+    ui.ResetDialog.apply(dialog)
+    assert dialog.result == "example"
+    dialog.entry.delete.assert_called_once_with(0, ui.tk.END)

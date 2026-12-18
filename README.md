@@ -188,9 +188,10 @@ again. Reset does not recover a forgotten password or decrypt files.
 
 The interface checks that the new password and its confirmation match. The
 backend independently verifies the current password, new password policy, and
-absence of entries encrypted with the current key. The GUI's Change dialog also
-checks for any visible encrypted entry, so a foreign `.enc` file can block
-that dialog. The backend writes the replacement marker to a temporary file
+absence of entries encrypted with the current key. Both interfaces ignore unrelated .enc files during
+password changes. Reset includes a Show password checkbox. At the CLI
+confirmation prompt, only y or yes confirms reset. Enter cancels it.
+The backend writes the replacement marker to a temporary file
 before replacing the existing marker; a failed replacement leaves the old marker
 available. The existing salt is retained during a password change.
 
