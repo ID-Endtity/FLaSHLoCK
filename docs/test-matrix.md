@@ -1,5 +1,11 @@
 # FlashLock test matrix
 
+## Platform notes
+
+Run python -m pytest -q -rs for current results. Native link tests depend
+on filesystem permissions. test_regressions.py checks renamed data,
+hard links and metadata protection. test_frontend.py covers the reset dialog. The macOS figures below predate these changes.
+
 The macOS run on Python 3.14.7 passed 176 pytest cases, including parameterized cases. The breakdown was 60 backend, 11 password-change, 50 CLI and 55 frontend cases. Run `python -m pytest -q` from the source directory to repeat it. To run one row, use the test file and name, for example `python -m pytest -v tests/test_backend.py::test_wrong_password_rejected`.
 
 Each row names example tests and the result they check. “Via” identifies a helper exercised through its caller. An alternate result such as hiding a password is a normal branch. Rows without a separate failure contract say so explicitly.
@@ -69,7 +75,7 @@ The tests in [test_frontend.py](../tests/test_frontend.py) drive callbacks with 
 | `App.submit_set_pwd` | `test_submit_set_pwd_shows_backend_result` checks encryption and result display. | `test_submit_set_pwd_rejects_short_password` and `test_submit_set_pwd_rejects_mismatch` check that encryption never starts. |
 | `App.verify_pwd` | `test_verify_pwd_routes_operation_and_handles_result` checks both encrypt and decrypt. | The same test verifies feedback for a rejected password and an OS error. |
 | `App.password_menu` | `test_password_menu_routes_change_reset_and_cancel` drives all three actions. | `test_password_menu_requires_existing_password` checks missing metadata. |
-| `App.change_pwd` | `test_change_pwd_creates_masked_modal_form_and_cancel` checks the dialog and cancel action. | `test_change_checks_files_after_password_entry` checks that the backend validates files on submission. |
+| `App.change_pwd` | `test_change_pwd_creates_masked_modal_form_and_cancel` checks the dialog and cancel action. | `test_change_checks_files_after_password_entry` checks that key validation is deferred to submission. |
 | `App.change_pwd.submit` | `test_change_pwd_success_clears_fields_and_closes_window` submits via button and Enter. | `test_change_pwd_mismatch_keeps_values_and_does_not_call_backend` and `test_change_pwd_backend_rejection_keeps_form_open` check validation on both sides. |
 | `App.reset_pwd` | `test_reset_pwd_passes_current_password_and_handles_result` checks the password and success feedback. | The same test checks rejection. `test_reset_pwd_cancel_confirmation` and `test_reset_pwd_handles_filesystem_failure` cover cancellation and I/O failure. |
 | `main` | `test_main_constructs_app_and_starts_event_loop` and `test_script_entrypoint_starts_mocked_window` check startup. | The standalone entry point has no separate error handler. Startup errors from the CLI are tested under `open_frontend`. |

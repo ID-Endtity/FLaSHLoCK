@@ -30,7 +30,9 @@ def test_open_frontend_runs_mainloop(monkeypatch):
     root, app = Mock(), Mock()
     tk = Mock(return_value=root)
     monkeypatch.setitem(sys.modules, "tkinter", SimpleNamespace(Tk=tk))
-    monkeypatch.setitem(sys.modules, "flashlock_frontend", SimpleNamespace(App=app))
+    monkeypatch.setitem(
+        sys.modules, "flashlock_frontend", SimpleNamespace(App=app)
+    )
     assert cli.open_frontend() == 0
     tk.assert_called_once_with()
     app.assert_called_once_with(root)
@@ -45,7 +47,9 @@ def test_finder_launch_uses_selected_folder(monkeypatch, tmp_path, cancel):
     app = Mock()
     tk = SimpleNamespace(Tk=lambda: root, filedialog=dialog)
     monkeypatch.setitem(sys.modules, "tkinter", tk)
-    monkeypatch.setitem(sys.modules, "flashlock_frontend", SimpleNamespace(App=app))
+    monkeypatch.setitem(
+        sys.modules, "flashlock_frontend", SimpleNamespace(App=app)
+    )
     default = cli.backend.app_dir()
     active = []
     root.mainloop.side_effect = lambda: active.append(cli.backend.app_dir())
@@ -64,27 +68,43 @@ def test_finder_launch_uses_selected_folder(monkeypatch, tmp_path, cancel):
 def test_open_frontend_reports_import_error(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "tkinter", None)
     assert cli.open_frontend() == 1
-    assert "Could not open the graphical interface" in capsys.readouterr().err
+    assert (
+        "Could not open the graphical interface" in capsys.readouterr().err
+    )
 
 
 def test_open_frontend_reports_window_startup_error(monkeypatch, capsys):
     tk = Mock(side_effect=RuntimeError("display unavailable"))
     app = Mock()
     monkeypatch.setitem(sys.modules, "tkinter", SimpleNamespace(Tk=tk))
-    monkeypatch.setitem(sys.modules, "flashlock_frontend", SimpleNamespace(App=app))
+    monkeypatch.setitem(
+        sys.modules, "flashlock_frontend", SimpleNamespace(App=app)
+    )
     assert cli.open_frontend() == 1
     app.assert_not_called()
-    assert "Could not run the graphical interface: display unavailable" in capsys.readouterr().err
+    assert (
+        "Could not run the graphical interface: display unavailable"
+        in capsys.readouterr().err
+    )
 
 
 def test_interactive_menu_routes_commands(monkeypatch, capsys):
     run = Mock(side_effect=[1, 0, 0, 0, 0])
     monkeypatch.setattr(cli, "run", run)
-    monkeypatch.setattr("builtins.input", Mock(side_effect=["?", "1", "2", "3", "4", "6", "0"]))
+    monkeypatch.setattr(
+        "builtins.input",
+        Mock(side_effect=["?", "1", "2", "3", "4", "6", "0"]),
+    )
     assert cli.interactive_menu() == 0
     assert run.call_args_list == [
         call(argparse.Namespace(command=command, yes=False))
-        for command in ("encrypt", "decrypt", "change-password", "reset-password", "status")
+        for command in (
+            "encrypt",
+            "decrypt",
+            "change-password",
+            "reset-password",
+            "status",
+        )
     ]
     output = capsys.readouterr().out
     assert "Unknown option" in output
@@ -116,18 +136,69 @@ def backend(monkeypatch):
 @pytest.mark.parametrize(
     "command, action, marker, answers, yes, expected_args",
     [
-        ("encrypt", "encrypt", False, ["test-password", "test-password"], False, ("test-password",)),
-        ("encrypt", "encrypt", True, ["test-password"], False, ("test-password",)),
-        ("decrypt", "decrypt", True, ["test-password"], False, ("test-password",)),
-        ("change-password", "change_password", True, ["old-password", "new-password", "new-password"],
-         False, ("old-password", "new-password")),
-        ("reset-password", "reset_password", True, ["test-password"], False, ("test-password",)),
-        ("reset-password", "reset_password", True, ["test-password"], True, ("test-password",)),
+        (
+            "encrypt",
+            "encrypt",
+            False,
+            ["test-password", "test-password"],
+            False,
+            ("test-password",),
+        ),
+        (
+            "encrypt",
+            "encrypt",
+            True,
+            ["test-password"],
+            False,
+            ("test-password",),
+        ),
+        (
+            "decrypt",
+            "decrypt",
+            True,
+            ["test-password"],
+            False,
+            ("test-password",),
+        ),
+        (
+            "change-password",
+            "change_password",
+            True,
+            ["old-password", "new-password", "new-password"],
+            False,
+            ("old-password", "new-password"),
+        ),
+        (
+            "reset-password",
+            "reset_password",
+            True,
+            ["test-password"],
+            False,
+            ("test-password",),
+        ),
+        (
+            "reset-password",
+            "reset_password",
+            True,
+            ["test-password"],
+            True,
+            ("test-password",),
+        ),
     ],
 )
 @pytest.mark.parametrize("ok", [True, False])
-def test_run_calls_backend(monkeypatch, capsys, backend, command, action, marker,
-                           answers, yes, expected_args, ok):
+def test_run_calls_backend(
+    monkeypatch,
+    capsys,
+    backend,
+    command,
+    action,
+    marker,
+    answers,
+    yes,
+    expected_args,
+    ok,
+):
     backend.has_marker.return_value = marker
     operation = getattr(backend, action)
     if ok:
@@ -139,10 +210,14 @@ def test_run_calls_backend(monkeypatch, capsys, backend, command, action, marker
     monkeypatch.setattr(cli, "password", prompt)
     monkeypatch.setattr("builtins.input", confirmation)
 
-    assert cli.run(argparse.Namespace(command=command, yes=yes)) == int(not ok)
+    assert cli.run(argparse.Namespace(command=command, yes=yes)) == int(
+        not ok
+    )
     operation.assert_called_once_with(*expected_args)
     assert prompt.call_count == len(answers)
-    assert confirmation.call_count == int(command == "reset-password" and not yes)
+    assert confirmation.call_count == int(
+        command == "reset-password" and not yes
+    )
     captured = capsys.readouterr()
     assert (captured.out if ok else captured.err) == "Backend result\n"
 
@@ -151,13 +226,24 @@ def test_run_calls_backend(monkeypatch, capsys, backend, command, action, marker
     "command, action, answers, message",
     [
         ("encrypt", "encrypt", ["short"], "Use at least 8 characters"),
-        ("encrypt", "encrypt", ["test-password", "different"], "Passwords don't match"),
-        ("change-password", "change_password", ["old-password", "new-password", "different"],
-         "New passwords don't match"),
+        (
+            "encrypt",
+            "encrypt",
+            ["test-password", "different"],
+            "Passwords don't match",
+        ),
+        (
+            "change-password",
+            "change_password",
+            ["old-password", "new-password", "different"],
+            "New passwords don't match",
+        ),
         ("reset-password", "reset_password", [], "No password set yet"),
     ],
 )
-def test_run_rejects_invalid_input(monkeypatch, capsys, backend, command, action, answers, message):
+def test_run_rejects_invalid_input(
+    monkeypatch, capsys, backend, command, action, answers, message
+):
     backend.has_marker.return_value = False
     monkeypatch.setattr(cli, "password", Mock(side_effect=answers))
     assert cli.run(argparse.Namespace(command=command, yes=False)) == 1
@@ -170,19 +256,28 @@ def test_run_reset_cancelled(monkeypatch, capsys, backend, reply):
     backend.has_marker.return_value = True
     monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
     monkeypatch.setattr("builtins.input", Mock(return_value=reply))
-    assert cli.run(argparse.Namespace(command="reset-password", yes=False)) == 0
+    assert (
+        cli.run(argparse.Namespace(command="reset-password", yes=False))
+        == 0
+    )
     backend.reset_password.assert_not_called()
     assert "Cancelled." in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("error", [EOFError, KeyboardInterrupt])
 def test_reset_confirmation_interrupt_is_reported(
-    monkeypatch, capsys, backend, error,
+    monkeypatch,
+    capsys,
+    backend,
+    error,
 ):
     backend.has_marker.return_value = True
     monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
     monkeypatch.setattr("builtins.input", Mock(side_effect=error))
-    assert cli.run(argparse.Namespace(command="reset-password", yes=False)) == 1
+    assert (
+        cli.run(argparse.Namespace(command="reset-password", yes=False))
+        == 1
+    )
     backend.reset_password.assert_not_called()
     assert "Cancelled." in capsys.readouterr().err
 
@@ -194,21 +289,30 @@ def test_run_status(capsys, backend, present):
     assert cli.run(argparse.Namespace(command="status")) == 0
     value = "yes" if present else "no"
     assert capsys.readouterr().out.splitlines() == [
-        "Directory: /test/flashlock", f"Password set: {value}", f"Encrypted files present: {value}",
+        "Directory: /test/flashlock",
+        f"Password set: {value}",
+        f"Encrypted files present: {value}",
     ]
 
 
 def test_run_status_reports_scan_error(capsys, backend):
-    backend.has_encrypted_files.side_effect = PermissionError("blocked folder")
+    backend.has_encrypted_files.side_effect = PermissionError(
+        "blocked folder"
+    )
     assert cli.run(argparse.Namespace(command="status")) == 1
-    assert "Could not check encrypted files: blocked folder" in capsys.readouterr().err
+    assert (
+        "Could not check encrypted files: blocked folder"
+        in capsys.readouterr().err
+    )
 
 
 def test_run_reports_backend_filesystem_error(monkeypatch, capsys, backend):
     monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
     backend.decrypt.side_effect = PermissionError("access denied")
     assert cli.run(argparse.Namespace(command="decrypt")) == 1
-    assert capsys.readouterr().err == "File operation failed: access denied\n"
+    assert (
+        capsys.readouterr().err == "File operation failed: access denied\n"
+    )
 
 
 @pytest.mark.parametrize("arguments", [["-d"], ["status", "--directory"]])
@@ -220,7 +324,10 @@ def test_directory_option_requires_value(monkeypatch, capsys, arguments):
     assert "expected one argument" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("command", ["encrypt", "decrypt", "change-password", "status", "reset-password"])
+@pytest.mark.parametrize(
+    "command",
+    ["encrypt", "decrypt", "change-password", "status", "reset-password"],
+)
 def test_main_parses_commands(monkeypatch, command):
     monkeypatch.setattr(sys, "argv", ["flashlock", command])
     run = Mock(return_value=1)
@@ -232,11 +339,15 @@ def test_main_parses_commands(monkeypatch, command):
 
 
 def test_main_parses_yes_flag(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["flashlock", "reset-password", "--yes"])
+    monkeypatch.setattr(
+        sys, "argv", ["flashlock", "reset-password", "--yes"]
+    )
     run = Mock(return_value=0)
     monkeypatch.setattr(cli, "run", run)
     assert cli.main() == 0
-    run.assert_called_once_with(argparse.Namespace(command="reset-password", yes=True))
+    run.assert_called_once_with(
+        argparse.Namespace(command="reset-password", yes=True)
+    )
 
 
 def test_main_without_arguments_opens_menu(monkeypatch):
@@ -247,11 +358,16 @@ def test_main_without_arguments_opens_menu(monkeypatch):
     menu.assert_called_once_with()
 
 
-@pytest.mark.parametrize("argument, exit_code, stream, message", [
-    ("--help", 0, "out", "usage: flashlock"),
-    ("unknown", 2, "err", "invalid choice"),
-])
-def test_main_handles_help_and_unknown_command(monkeypatch, capsys, argument, exit_code, stream, message):
+@pytest.mark.parametrize(
+    "argument, exit_code, stream, message",
+    [
+        ("--help", 0, "out", "usage: flashlock"),
+        ("unknown", 2, "err", "invalid choice"),
+    ],
+)
+def test_main_handles_help_and_unknown_command(
+    monkeypatch, capsys, argument, exit_code, stream, message
+):
     monkeypatch.setattr(sys, "argv", ["flashlock", argument])
     with pytest.raises(SystemExit) as result:
         cli.main()
@@ -261,7 +377,9 @@ def test_main_handles_help_and_unknown_command(monkeypatch, capsys, argument, ex
 
 def test_cli_encrypt_and_decrypt_round_trip(monkeypatch, tmp_path):
     monkeypatch.setattr(cli.backend, "app_dir", lambda: str(tmp_path))
-    monkeypatch.setattr(cli.getpass, "getpass", Mock(return_value="test-password"))
+    monkeypatch.setattr(
+        cli.getpass, "getpass", Mock(return_value="test-password")
+    )
     path = tmp_path / "example.txt"
     path.write_bytes(b"test data")
     monkeypatch.setattr(sys, "argv", ["flashlock", "encrypt"])
@@ -275,7 +393,8 @@ def test_cli_encrypt_and_decrypt_round_trip(monkeypatch, tmp_path):
 
 
 def test_directory_option_keeps_files_and_metadata_in_selected_folder(
-    monkeypatch, tmp_path,
+    monkeypatch,
+    tmp_path,
 ):
     monkeypatch.chdir(tmp_path)
     default_directory = cli.backend.app_dir()
@@ -283,7 +402,9 @@ def test_directory_option_keeps_files_and_metadata_in_selected_folder(
     selected.mkdir()
     source = selected / "example.txt"
     source.write_bytes(b"selected folder data")
-    monkeypatch.setattr(cli.getpass, "getpass", Mock(return_value="test-password"))
+    monkeypatch.setattr(
+        cli.getpass, "getpass", Mock(return_value="test-password")
+    )
 
     for command in ("encrypt", "decrypt", "reset-password"):
         argv = ["flashlock", "--directory", selected.name, command]
@@ -301,11 +422,16 @@ def test_directory_option_keeps_files_and_metadata_in_selected_folder(
 
 @pytest.mark.parametrize("exists_as_file", [True, False])
 def test_directory_option_rejects_unusable_path(
-    monkeypatch, tmp_path, capsys, exists_as_file,
+    monkeypatch,
+    tmp_path,
+    capsys,
+    exists_as_file,
 ):
     path = tmp_path / "invalid"
     if exists_as_file:
         path.touch()
-    monkeypatch.setattr(sys, "argv", ["flashlock", "-d", str(path), "status"])
+    monkeypatch.setattr(
+        sys, "argv", ["flashlock", "-d", str(path), "status"]
+    )
     assert cli.main() == 1
     assert "Could not use working directory:" in capsys.readouterr().err

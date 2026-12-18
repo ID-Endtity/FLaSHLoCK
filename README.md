@@ -252,10 +252,16 @@ python -m PyInstaller --name FlashLock flashlock_cli.py
   entries and `.app` bundles keep their names.
 - Encrypted names are longer than the originals. The file system can reject
   them if they exceed its name or path length limits.
-The Windows CI job runs the CLI and frontend suites. Several backend tests exercise
-POSIX permission bits, symbolic links, or the POSIX hard-link fallback. Run the
-same two suites as Windows CI with:
+- Keep encrypted names unchanged. If a valid encrypted file is found under
+  an unrecognized name in a scanned folder, restore its original encrypted
+  name from a backup. The program cannot reconstruct a lost name.
+- Keep backups of both metadata files. Files moved outside the scanned tree,
+  damaged tokens and excluded folders may evade detection.
+- For hard links, only the selected entry is removed. Other names may still
+  expose plaintext. Restored files are independent copies.
 
-```bash
-python -m pytest -v tests/test_cli.py tests/test_frontend.py
-```
+## Platform checks
+
+Run python -m pytest -q -rs to see skipped filesystem checks. Native links
+require filesystem support and sufficient permissions. Windows CI runs the
+entire suite. The optional Windows packaging check also needs pywinpty.

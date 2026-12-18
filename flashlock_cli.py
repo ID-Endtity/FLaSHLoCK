@@ -32,7 +32,8 @@ def open_frontend(*, choose_directory=False):
 
             root.withdraw()
             directory = filedialog.askdirectory(
-                parent=root, title="Choose a folder for FlashLock", mustexist=True)
+                parent=root, title="Choose a folder for FlashLock",
+                mustexist=True)
             if not directory:
                 root.destroy()
                 return 0

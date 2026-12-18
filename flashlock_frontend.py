@@ -44,7 +44,22 @@ class ResetDialog(simpledialog.Dialog):
 
 
 class App:
-    """Tkinter interface for encrypting files and managing passwords."""
+    """Tkinter interface for encrypting files and managing passwords.
+
+    Attributes:
+        root: Main Tk window.
+        folder: Active working directory.
+        win_set_pwd: Initial password dialog.
+        psw1, psw2: New password and confirmation variables.
+        input1, input2: Initial password fields.
+        chk1, chk2: Visibility flags for the initial fields.
+        chbox1, chbox2: Initial visibility controls.
+        win_check: Existing password dialog.
+        psw: Current password variable.
+        input: Current password entry.
+        chk: Current password visibility flag.
+        chbox: Current password visibility control.
+    """
 
     def __init__(self, root):
         """Initialize the main window and create its controls.
@@ -210,7 +225,8 @@ class App:
         """
         try:
             if not flashlock_backend.has_marker():
-                raise FlashLockError("No password set yet. Click Encrypt first.")
+                raise FlashLockError(
+                    "No password set yet. Click Encrypt first.")
         except FlashLockError as error:
             messagebox.showerror("Error", str(error))
             return
@@ -303,7 +319,8 @@ class App:
         """Show the password change and reset choices."""
         try:
             if not flashlock_backend.has_marker():
-                raise FlashLockError("No password set yet. Click Encrypt first.")
+                raise FlashLockError(
+                    "No password set yet. Click Encrypt first.")
         except FlashLockError as error:
             messagebox.showerror("Error", str(error))
             return

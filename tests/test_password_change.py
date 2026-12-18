@@ -11,17 +11,17 @@ def folder(tmp_path, monkeypatch):
     monkeypatch.setattr(backend, "app_dir", lambda: str(tmp_path))
     salt = backend.get_salt(str(tmp_path))
     backend.write_marker(
-        str(tmp_path),
-        backend.derive_key(
-            "old-password",
-            salt))
+        str(tmp_path), backend.derive_key("old-password", salt)
+    )
     return tmp_path
 
 
 def accepts(folder, password):
     """Provide test setup or a reusable test helper."""
-    return backend.check_marker(str(folder), backend.derive_key(
-        password, backend.get_salt(str(folder))))
+    return backend.check_marker(
+        str(folder),
+        backend.derive_key(password, backend.get_salt(str(folder))),
+    )
 
 
 def test_change_then_encrypt_and_decrypt(folder):
@@ -41,12 +41,15 @@ def test_change_then_encrypt_and_decrypt(folder):
     assert data.read_bytes() == b"local test data"
 
 
-@pytest.mark.parametrize("old,new", [
-    ("wrong-password", "new-password"),
-    ("old-password", "short"),
-    ("old-password", ""),
-    ("old-password", "old-password"),
-])
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("wrong-password", "new-password"),
+        ("old-password", "short"),
+        ("old-password", ""),
+        ("old-password", "old-password"),
+    ],
+)
 def test_rejected_change_preserves_metadata(folder, old, new):
     """Verify rejected change preserves metadata."""
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
@@ -61,7 +64,9 @@ def test_encrypted_files_block_change(folder):
     (folder / "example.txt").write_bytes(b"test")
     assert backend.encrypt("old-password")[0]
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    with pytest.raises(backend.FlashLockError, match="Decrypt your files first"):
+    with pytest.raises(
+        backend.FlashLockError, match="Decrypt your files first"
+    ):
         backend.change_password("old-password", "new-password")
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
     assert backend.decrypt("old-password")[0]
@@ -76,7 +81,9 @@ def test_foreign_enc_file_does_not_block_change(folder):
     assert (folder / "foreign.enc").read_bytes() == b"not a FlashLock file"
 
 
-@pytest.mark.parametrize("missing", [backend.SALT_FILE, backend.MARKER_FILE])
+@pytest.mark.parametrize(
+    "missing", [backend.SALT_FILE, backend.MARKER_FILE]
+)
 def test_missing_metadata_is_not_recreated(folder, missing):
     """Verify missing metadata is not recreated."""
     (folder / missing).unlink()
@@ -88,9 +95,11 @@ def test_missing_metadata_is_not_recreated(folder, missing):
 
 def test_replace_failure_preserves_old_password(folder, monkeypatch):
     """Verify replace failure preserves old password."""
+
     def fail(*args):
         """Provide test setup or a reusable test helper."""
         raise OSError("simulated write failure")
+
     monkeypatch.setattr(backend.os, "replace", fail)
     with pytest.raises(OSError, match="simulated write failure"):
         backend.change_password("old-password", "new-password")
