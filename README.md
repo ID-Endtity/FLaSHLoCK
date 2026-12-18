@@ -1,16 +1,16 @@
 # FlashLock
 
-File encryption — encrypts and decrypts the files in a directory behind a
-password. Runs on macOS and Windows without installing Python or needing admin
-rights.
+FlashLock encrypts and decrypts files in a selected directory using a password.
+The packaged console app includes Python. Running from source requires Python
+3.10 or later and the dependencies listed below.
 
 This is an educational project for understanding how file encryption works from
 the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraCrypt.
 
 ## Features
 
-- **Encrypt / Decrypt** — Encrypt turns every file in the program's own
-  directory into a `.enc` blob; Decrypt restores them.
+- **Encrypt / Decrypt** — Encrypt processes eligible files in the working
+  directory and its subfolders. Decrypt restores their contents and names.
 - **Filename encryption** — file names are hidden too. Each file's on-disk name
   becomes a random-looking Fernet token, so the list of files reveals nothing.
 - **Folder name encryption** — Encrypt also renames visible subfolders,
@@ -42,14 +42,15 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | File-name hiding | ✅ Implemented | File names are stored as Fernet tokens. |
 | Password verification | ✅ Implemented | An HMAC marker is stored; the password itself is not. |
 | Password state after restart | ✅ Implemented | Presence of the marker indicates that a password was set. |
-| Password reset | ✅ Implemented | Removes marker and salt only when no `.enc` files remain. |
+| Password reset | ✅ Implemented | Removes the marker and salt after verifying the current password and checking for file or folder names encrypted with its key. Foreign `.enc` files are ignored. |
 | Service-file protection | ✅ Implemented | Skips hidden files/folders, known program files, and `.enc` files during encryption. |
 | Foreign `.enc` files | ✅ Implemented | Files whose token is not valid for this key are skipped during decryption. |
 | Metadata restoration | ✅ Implemented | Regular-file permissions and timestamps, plus symbolic links, are restored. |
 | Secure deletion | ⚠️ Best effort | The original is overwritten before removal; SSD/USB wear-leveling prevents a guarantee. |
 | Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
 | Automated tests | ✅ Present | Pytest covers the backend, password changes, CLI commands, and GUI callbacks. See the [function-by-function test matrix](docs/test-matrix.md). |
-| Windows executable | CI check | The [Windows compatibility workflow](.github/workflows/windows-compatibility.yml) starts the GUI on Python 3.10, builds the CLI with PyInstaller, and checks a file round trip with the resulting executable. See the latest run on the Actions tab for its result. |
+| Windows executable | Verified on Python 3.10 | The GUI started from source, CLI and frontend tests passed, and the packaged executable encrypted and restored a binary file. [GitHub Actions run for `ab2ae6d`](https://github.com/ID-Endtity/FLaSHLoCK/actions/runs/50328889684) |
+| macOS console executable | Verified on Apple Silicon | Built with Python 3.14.7 and PyInstaller 6.22.3. The executable restored all 256 sample bytes using an explicit working directory. |
 | Folder-name encryption | ✅ Implemented | Visible subfolder names are encrypted. The directory structure stays visible. |
 | CLI | ✅ Implemented | See the command-line section below. |
 
@@ -71,10 +72,11 @@ directory; the password lives only in your head. No password = no data, forever.
 
 ## Setup
 
-- Python 3.10+ (from python.org — Homebrew's build on macOS lacks tkinter)
+- Use Python 3.10 or later. The GUI also requires Tkinter. Run
+  `python -m tkinter` from a desktop terminal to check that a test window opens.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ## Run from source
@@ -143,8 +145,9 @@ with the same password. Use `cat flashlock-demo/notes.txt` to read the restored 
 
 Passwords are entered through a hidden prompt and are not placed in shell
 history. On first encryption, the CLI asks for a new password and confirmation.
-Reset removes the password marker and salt, and is blocked while encrypted files
-remain. Use `reset-password --yes` to skip its confirmation prompt.
+Reset removes the password marker and salt once all FlashLock files and folders
+for this password have been decrypted. Use `reset-password --yes` to skip its
+confirmation prompt.
 
 ## Change or reset the password
 
@@ -156,14 +159,16 @@ remain. Use `reset-password --yes` to skip its confirmation prompt.
 4. After a successful change, files remain decrypted. Click **Encrypt** separately
    and use the new password to protect them again.
 
-**Reset** asks for confirmation and removes the marker and salt only when no
-encrypted files remain. The next Encrypt operation asks you to set a password
+**Reset** asks for confirmation and removes the marker and salt once the files
+and folders protected by this password are decrypted. The next Encrypt operation asks you to set a password
 again. Reset does not recover a forgotten password or decrypt files.
 **Cancel** closes the dialog without changing the password.
 
 The interface checks that the new password and its confirmation match. The
 backend independently verifies the current password, new password policy, and
-absence of `.enc` files. It writes the replacement marker to a temporary file
+absence of entries encrypted with the current key. The GUI's Change dialog also
+checks for any visible encrypted entry, so a foreign `.enc` file can block
+that dialog. The backend writes the replacement marker to a temporary file
 before replacing the existing marker; a failed replacement leaves the old marker
 available. The existing salt is retained during a password change.
 
@@ -180,15 +185,24 @@ generated it from the Google-style docstrings in the backend, CLI, and GUI.
 
 ## Build a standalone app (optional)
 
-```bash
-# macOS — produces a symlink-free, portable console app via build.sh
-./build.sh
-# or manually:
-pyinstaller --name FlashLock flashlock_cli.py
+Run these commands from the source directory on the target operating system.
+Keep the executable and its supporting files together when copying the build.
 
-# Windows
-pyinstaller --name flashlock flashlock_cli.py
+```bash
+python -m pip install pyinstaller
+python -m PyInstaller --name FlashLock flashlock_cli.py
 ```
+
+On macOS, launch the console executable from Terminal. Select an existing
+directory explicitly because the default packaged path assumes a Finder app bundle.
+
+```bash
+mkdir -p flashlock-demo
+./dist/FlashLock/FlashLock status -d ./flashlock-demo
+```
+
+On Windows, run `.\dist\FlashLock\FlashLock.exe status` in PowerShell.
+Use `-d PATH` to select an existing data directory.
 
 ## Security notes
 
@@ -198,9 +212,10 @@ pyinstaller --name flashlock flashlock_cli.py
   entries and `.app` bundles keep their names.
 - Encrypted names are longer than the originals. The file system can reject
   them if they exceed its name or path length limits.
-The original `test_permissions_preserved` checks Unix mode `0755`, which is not
-represented the same way on Windows. To run the remaining tests on Windows:
+The Windows CI job runs the CLI and frontend suites. Several backend tests exercise
+POSIX permission bits, symbolic links, or the POSIX hard-link fallback. Run the
+same two suites as Windows CI with:
 
 ```bash
-pytest -v -k "not test_permissions_preserved"
+python -m pytest -v test_cli.py test_frontend.py
 ```

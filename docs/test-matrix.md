@@ -54,7 +54,7 @@ The tests are in [test_cli.py](../test_cli.py). The round-trip and selected-dire
 
 ## Graphical interface
 
-The tests in [test_frontend.py](../test_frontend.py) drive callbacks with stand-ins for Tk widgets, dialogs and the backend. A native window, keyboard focus on a real desktop, and a packaged Windows executable need separate runtime checks.
+The tests in [test_frontend.py](../test_frontend.py) drive callbacks with stand-ins for Tk widgets, dialogs and the backend. A separate Windows run on Python 3.10 opened a native Tk window from source and verified a binary file round trip with the packaged CLI. Keyboard focus and interactive desktop use still require a manual check. [Windows compatibility run](https://github.com/ID-Endtity/FLaSHLoCK/actions/runs/50328889684)
 
 | Function | Expected behavior | Failure, boundary or alternate behavior |
 |---|---|---|
