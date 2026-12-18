@@ -49,7 +49,7 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | Secure deletion | ⚠️ Best effort | The original is overwritten before removal; SSD/USB wear-leveling prevents a guarantee. |
 | Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
 | Automated tests | ✅ Present | Pytest covers the backend, password changes, CLI commands, and GUI callbacks. See the [function-by-function test matrix](docs/test-matrix.md). |
-| Windows executable | ⚠️ Unverified | README documents a PyInstaller command, but no Windows build or runtime test is included here. |
+| Windows executable | CI check | The [Windows compatibility workflow](.github/workflows/windows-compatibility.yml) starts the GUI on Python 3.10, builds the CLI with PyInstaller, and checks a file round trip with the resulting executable. See the latest run on the Actions tab for its result. |
 | Folder-name encryption | ✅ Implemented | Visible subfolder names are encrypted. The directory structure stays visible. |
 | CLI | ✅ Implemented | See the command-line section below. |
 

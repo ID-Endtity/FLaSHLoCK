@@ -25,8 +25,7 @@ class App:
         """Build the main window's buttons and working-directory label."""
         tk.Label(
             self.root,
-            text=f"Working in directory: {
-                self.folder}",
+            text=f"Working in directory: {self.folder}",
             justify="center",
             wraplength=460).pack(
             pady=10)
