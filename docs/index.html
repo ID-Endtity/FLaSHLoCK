@@ -1,61 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlashLock API reference</title>
+<title>Документация API FlashLock</title>
 <style>
 body { max-width: 62rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
 pre { padding: 1rem; background: #f3f5f7; border-radius: .4rem; overflow-x: auto; }
 </style>
 </head>
 <body>
-<h1>FlashLock API reference</h1>
-<p>Generated with Python pydoc from the application source.</p>
+<h1>Документация API FlashLock</h1>
+<p>Создано с помощью Python pydoc на основе исходного кода приложения.</p>
 <nav><a href="#flashlock_backend">flashlock_backend</a> · <a href="#flashlock_cli">flashlock_cli</a> · <a href="#flashlock_frontend">flashlock_frontend</a></nav>
 <section id="flashlock_backend"><h2>flashlock_backend</h2><pre>Python Library Documentation: module flashlock_backend
 
-NAME
+NNAAMMEE
     flashlock_backend - FlashLock backend — вся логика шифрования, без интерфейса.
 
-DESCRIPTION
-    Фронтенд (frontend.py) запрашивает и проверяет пароль, а затем вызывает
-    backend.encrypt() или backend.decrypt(). Всё остальное находится здесь.
+DDEESSCCRRIIPPTTIIOONN
+    Фронтенд запрашивает пароль, а затем вызывает функции шифрования или
+    расшифрования из этого модуля.
 
-CLASSES
+CCLLAASSSSEESS
     builtins.Exception(builtins.BaseException)
         FlashLockError
-    builtins.object
-        cryptography.hazmat.bindings._rust.fernet.Fernet
 
-    class Fernet(builtins.object)
-     |  Fernet(key, backend=None)
-     |
-     |  Methods defined here:
-     |
-     |  decrypt(self, /, token, ttl=None)
-     |
-     |  decrypt_at_time(self, /, token, ttl, current_time)
-     |
-     |  encrypt(self, /, data)
-     |
-     |  encrypt_at_time(self, /, data, current_time)
-     |
-     |  extract_timestamp(self, /, token)
-     |
-     |  ----------------------------------------------------------------------
-     |  Class methods defined here:
-     |
-     |  generate_key()
-     |
-     |  ----------------------------------------------------------------------
-     |  Static methods defined here:
-     |
-     |  __new__(*args, **kwargs)
-     |      Create and return a new object.  See help(type) for accurate signature.
-
-    class FlashLockError(builtins.Exception)
-     |  An operation failed with a message suitable for CLI or GUI users.
+    class FFllaasshhLLoocckkEErrrroorr(builtins.Exception)
+     |  Ошибка операции с сообщением для пользователя CLI или GUI.
      |
      |  Method resolution order:
      |      FlashLockError
@@ -65,404 +37,429 @@ CLASSES
      |
      |  Data descriptors defined here:
      |
-     |  __weakref__
+     |  ____wweeaakkrreeff____
      |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Methods inherited from builtins.Exception:
+     |
+     |  ____iinniitt____(self, /, *args, **kwargs)
+     |      Initialize self.  See help(type(self)) for accurate signature.
      |
      |  ----------------------------------------------------------------------
      |  Static methods inherited from builtins.Exception:
      |
-     |  __new__(*args, **kwargs) class method of builtins.Exception
+     |  ____nneeww____(*args, **kwargs) class method of builtins.Exception
      |      Create and return a new object.  See help(type) for accurate signature.
      |
      |  ----------------------------------------------------------------------
      |  Methods inherited from builtins.BaseException:
      |
-     |  __init__(self, /, *args, **kwargs)
-     |      Initialize self.  See help(type(self)) for accurate signature.
+     |  ____ggeettaattttrriibbuuttee____(self, name, /)
+     |      Return getattr(self, name).
      |
-     |  __reduce__(self, /)
+     |  ____rreedduuccee____(self, /)
      |      Helper for pickle.
      |
-     |  __repr__(self, /)
+     |  ____rreepprr____(self, /)
      |      Return repr(self).
      |
-     |  __setstate__(self, state, /)
+     |  ____sseettssttaattee____(self, object, /)
      |
-     |  __str__(self, /)
+     |  ____ssttrr____(self, /)
      |      Return str(self).
      |
-     |  add_note(self, note, /)
-     |      Add a note to the exception
+     |  aadddd__nnoottee(self, object, /)
+     |      Exception.add_note(note) --
+     |      add a note to the exception
      |
-     |  with_traceback(self, tb, /)
-     |      Set self.__traceback__ to tb and return self.
+     |  wwiitthh__ttrraacceebbaacckk(self, object, /)
+     |      Exception.with_traceback(tb) --
+     |      set self.__traceback__ to tb and return self.
      |
      |  ----------------------------------------------------------------------
      |  Data descriptors inherited from builtins.BaseException:
      |
-     |  __cause__
+     |  ____ccaauussee____
+     |      exception cause
      |
-     |  __context__
+     |  ____ccoonntteexxtt____
+     |      exception context
      |
-     |  __dict__
+     |  ____ddiicctt____
      |
-     |  __suppress_context__
+     |  ____ssuupppprreessss__ccoonntteexxtt____
      |
-     |  __traceback__
+     |  ____ttrraacceebbaacckk____
      |
-     |  args
+     |  aarrggss
 
-FUNCTIONS
-    app_dir()
-        Return the directory used for FlashLock data and encrypted files.
+FFUUNNCCTTIIOONNSS
+    aapppp__ddiirr()
+        Вернуть папку FlashLock для данных и зашифрованных файлов.
 
         Returns:
-            Absolute path to the application directory.
+            Абсолютный путь к папке приложения.
 
-    change_password(current_password, new_password)
-        Change the password marker after all FlashLock data is decrypted.
+    cchhaannggee__ppaasssswwoorrdd(current_password, new_password)
+        Изменить маркер пароля после расшифрования всех данных FlashLock.
 
         Args:
-            current_password: Existing password.
-            new_password: Replacement password, at least eight characters long.
+            current_password: Текущий пароль.
+            new_password: Новый пароль длиной не менее восьми символов.
 
         Returns:
-            Pair of True and a user-facing success message.
+            Пара из признака успеха и сообщения для пользователя.
 
         Raises:
-            FlashLockError: If password or data validation fails.
-            OSError: If a filesystem operation fails.
+            FlashLockError: Если пароль неверен или данные не прошли проверку.
+            OSError: Если операция с файловой системой завершилась ошибкой.
 
-    check_marker(folder, raw_key)
-        Check whether a key matches the stored password marker.
+    cchheecckk__mmaarrkkeerr(folder, raw_key)
+        Проверить, соответствует ли ключ сохранённому маркеру пароля.
 
         Args:
-            folder: Directory containing the marker.
-            raw_key: Candidate derived encryption key.
+            folder: Папка с маркером.
+            raw_key: Проверяемый ключ шифрования.
 
         Returns:
-            True when the marker matches, otherwise False.
+            True, если маркер совпадает, иначе False.
 
         Raises:
-            OSError: If an existing marker cannot be read.
+            OSError: Если не удалось прочитать существующий маркер.
 
-    decode_directory_name(cipher, name)
-        Decrypt and validate a directory name with the FlashLock suffix.
+    ddeeccooddee__ddiirreeccttoorryy__nnaammee(cipher, name)
+        Расшифровать и проверить имя папки с суффиксом FlashLock.
 
         Args:
-            cipher: Fernet cipher for the active key.
-            name: Encrypted directory entry name.
+            cipher: Шифр Fernet для текущего ключа.
+            name: Зашифрованное имя элемента папки.
 
         Returns:
-            Original directory name, or None for a foreign/invalid token.
+            Исходное имя папки либо None для чужого или неверного токена.
 
         Raises:
-            ValueError: If a valid token decodes to an unsafe path component.
+            ValueError: Если верный токен содержит небезопасный компонент пути.
 
-    decrypt(password)
-        Decrypt files in the application directory with a password.
+    ddeeccrryypptt(password)
+        Расшифровать файлы в папке приложения с помощью пароля.
 
         Args:
-            password: Password used to derive the decryption key.
+            password: Пароль для получения ключа расшифрования.
 
         Returns:
-            Pair of True and a user-facing success message.
+            Пара из признака успеха и сообщения для пользователя.
 
         Raises:
-            FlashLockError: If password or data validation fails.
-            OSError: If a filesystem operation fails.
+            FlashLockError: Если пароль неверен или данные не прошли проверку.
+            OSError: Если операция с файловой системой завершилась ошибкой.
 
-    decrypt_folder(folder, key)
-        Decrypt FlashLock files and restore encrypted directory names.
+    ddeeccrryypptt__ffoollddeerr(folder, key)
+        Расшифровать файлы FlashLock и восстановить имена папок.
 
         Args:
-            folder: Root directory to process.
-            key: URL-safe Fernet key.
+            folder: Корневая папка для обработки.
+            key: Ключ Fernet в формате URL-safe.
 
         Returns:
-            Number of restored files.
+            Количество восстановленных файлов.
 
         Raises:
-            OSError: If traversal or a filesystem operation fails.
-            ValueError: If encrypted data is corrupt or unsupported.
+            OSError: Если не удался обход или операция с файловой системой.
+            ValueError: Если данные повреждены или имеют неподдерживаемый формат.
 
-    derive_key(password, salt)
-        Derive a 32-byte encryption key using PBKDF2-HMAC-SHA256.
-
-        Args:
-            password: User password as text.
-            salt: Salt bytes used for key derivation.
-
-        Returns:
-            32-byte derived key.
-
-    encrypt(password)
-        Encrypt files in the application directory with a password.
+    ddeerriivvee__kkeeyy(password, salt)
+        Получить ключ шифрования длиной 32 байта через PBKDF2-HMAC-SHA256.
 
         Args:
-            password: Password used to derive the encryption key.
+            password: Пароль пользователя в виде текста.
+            salt: Байты соли для получения ключа.
 
         Returns:
-            Pair of True and a user-facing success message.
+            Полученный ключ длиной 32 байта.
+
+    eennccrryypptt(password)
+        Зашифровать файлы в папке приложения с помощью пароля.
+
+        Args:
+            password: Пароль для получения ключа шифрования.
+
+        Returns:
+            Пара из признака успеха и сообщения для пользователя.
 
         Raises:
-            FlashLockError: If password or data validation fails.
-            OSError: If a filesystem operation fails.
+            FlashLockError: Если пароль неверен или данные не прошли проверку.
+            OSError: Если операция с файловой системой завершилась ошибкой.
 
-    encrypt_folder(folder, key)
-        Encrypt visible files and directory names below a folder.
+    eennccrryypptt__ffoollddeerr(folder, key)
+        Зашифровать видимые файлы и имена папок внутри указанной папки.
 
         Args:
-            folder: Root directory to process.
-            key: URL-safe Fernet key.
+            folder: Корневая папка для обработки.
+            key: Ключ Fernet в формате URL-safe.
 
         Returns:
-            Number of encrypted files.
+            Количество зашифрованных файлов.
 
         Raises:
-            OSError: If traversal or a filesystem operation fails.
-            ValueError: If an encrypted directory name is unsafe.
+            OSError: Если не удался обход или операция с файловой системой.
+            ValueError: Если зашифрованное имя папки небезопасно.
 
-    fernet_key(raw_key)
-        Encode a raw key in the URL-safe Base64 format Fernet requires.
-
-        Args:
-            raw_key: Raw 32-byte encryption key.
-
-        Returns:
-            URL-safe Base64 encoded key.
-
-    get_salt(folder)
-        Read the key-derivation salt or create it on first use.
+    ffeerrnneett__kkeeyy(raw_key)
+        Закодировать ключ в формате URL-safe Base64, который требует Fernet.
 
         Args:
-            folder: Directory containing the salt file.
+            raw_key: Исходный ключ шифрования длиной 32 байта.
 
         Returns:
-            Existing or newly generated 16-byte salt.
+            Ключ, закодированный в URL-safe Base64.
+
+    ggeett__ssaalltt(folder)
+        Прочитать соль для ключа или создать её при первом запуске.
+
+        Args:
+            folder: Папка, в которой хранится файл соли.
+
+        Returns:
+            Существующая или только что созданная соль длиной 16 байт.
 
         Raises:
-            OSError: If the salt file cannot be read or created.
+            OSError: Если не удалось прочитать или создать файл соли.
 
-    has_encrypted_files(key=None)
-        Check whether encrypted files or directories are present.
+    hhaass__eennccrryypptteedd__ffiilleess(key=None)
+        Проверить, есть ли зашифрованные файлы или папки.
 
         Args:
-            key: Optional Fernet key used to ignore unrelated ``.enc`` files.
+            key: Необязательный ключ Fernet для пропуска чужих файлов ``.enc``.
 
         Returns:
-            True if encrypted entries are found.
+            True, если найдены зашифрованные элементы.
 
         Raises:
-            OSError: If directory traversal fails.
+            OSError: Если не удался обход папок.
 
-    has_marker()
-        Return whether FlashLock has a stored password marker.
+    hhaass__mmaarrkkeerr()
+        Проверить, сохранён ли маркер пароля FlashLock.
 
         Returns:
-            True if the marker exists in the application directory.
+            True, если маркер есть в папке приложения.
 
-    is_hidden_entry(path, name, platform=None)
-        Determine whether an entry should be excluded from processing.
+    iiss__hhiiddddeenn__eennttrryy(path, name, platform=None)
+        Определить, нужно ли исключить элемент из обработки.
 
         Args:
-            path: Full path to the filesystem entry.
-            name: Entry name.
-            platform: Optional platform identifier, defaulting to the host.
+            path: Полный путь к элементу файловой системы.
+            name: Имя элемента.
+            platform: Идентификатор платформы или текущая платформа по умолчанию.
 
         Returns:
-            True for dotfiles or Windows hidden/system entries.
+            True для скрытых файлов или элементов Windows с атрибутом
+            hidden/system.
 
-    make_marker(raw_key)
-        Create the HMAC password-verification marker.
+    mmaakkee__mmaarrkkeerr(raw_key)
+        Создать HMAC-маркер для проверки пароля.
 
         Args:
-            raw_key: Derived encryption key.
+            raw_key: Полученный ключ шифрования.
 
         Returns:
-            32-byte HMAC-SHA256 digest.
+            Хеш HMAC-SHA256 длиной 32 байта.
 
-    make_payload(path)
-        Build the encrypted payload for a file or symbolic link.
+    mmaakkee__ppaayyllooaadd(path)
+        Собрать данные для шифрования файла или символической ссылки.
 
         Args:
-            path: Source file or symbolic link.
+            path: Исходный файл или символическая ссылка.
 
         Returns:
-            Dictionary containing file data and metadata, or a symlink target.
+            Словарь с содержимым и метаданными файла либо целью ссылки.
 
         Raises:
-            OSError: If the source cannot be inspected or read.
+            OSError: Если не удалось проверить или прочитать источник.
 
-    raise_walk_error(error)
-        Re-raise an error reported by ``os.walk``.
+    rraaiissee__wwaallkk__eerrrroorr(error)
+        Повторно выбросить ошибку, полученную от ``os.walk``.
 
         Args:
-            error: Filesystem error reported during directory traversal.
+            error: Ошибка файловой системы при обходе папок.
 
         Raises:
-            OSError: Always raises the supplied error.
+            OSError: Всегда выбрасывает переданную ошибку.
 
-    reset_password(current_password)
-        Remove password metadata after verifying the current password.
+    rreesseett__ppaasssswwoorrdd(current_password)
+        Удалить данные пароля после проверки текущего пароля.
 
         Args:
-            current_password: Password used to verify ownership of the marker.
+            current_password: Пароль для проверки маркера.
 
         Returns:
-            Pair of True and a user-facing success message.
+            Пара из признака успеха и сообщения для пользователя.
 
         Raises:
-            FlashLockError: If password or data validation fails.
-            OSError: If a filesystem operation fails.
+            FlashLockError: Если пароль неверен или данные не прошли проверку.
+            OSError: Если операция с файловой системой завершилась ошибкой.
 
-    resolve_working_directory(directory)
-        Resolve a user-supplied path to an existing directory.
+    rreessoollvvee__wwoorrkkiinngg__ddiirreeccttoorryy(directory)
+        Преобразовать указанный пользователем путь в существующую папку.
 
         Args:
-            directory: Absolute, relative, or tilde-prefixed directory path.
+            directory: Абсолютный или относительный путь, возможно с тильдой.
 
         Returns:
-            Absolute path to the selected directory.
+            Абсолютный путь к выбранной папке.
 
         Raises:
-            OSError: If the directory is missing, inaccessible or reserved by
-                the project.
-            RuntimeError: If the home directory cannot be resolved.
+            OSError: Если папка отсутствует, недоступна или зарезервирована
+                проектом.
+            RuntimeError: Если не удалось определить домашнюю папку.
 
-    restore_payload(root, original_name, payload)
-        Restore a file or symbolic link from its decrypted payload.
+    rreessttoorree__ppaayyllooaadd(root, original_name, payload)
+        Восстановить файл или символическую ссылку из расшифрованных данных.
 
         Args:
-            root: Destination directory.
-            original_name: Preferred name. A numbered suffix is used if occupied.
-            payload: Decoded file or symlink payload.
+            root: Папка назначения.
+            original_name: Исходное имя. Если оно занято, добавляется номер.
+            payload: Расшифрованные данные файла или ссылки.
 
         Raises:
-            OSError: If the entry cannot be created or its metadata restored.
-            KeyError: If required payload fields are missing.
+            OSError: Если не удалось создать элемент или восстановить его
+                метаданные.
+            KeyError: Если в данных отсутствуют обязательные поля.
 
-    secure_delete(path)
-        Best-effort overwrite and remove a file, or remove a symlink.
+    sseeccuurree__ddeelleettee(path)
+        По возможности перезаписать и удалить файл либо удалить ссылку.
 
-        Overwriting cannot guarantee physical erasure on flash storage because
-        wear-leveling may retain earlier blocks.
+        Перезапись не гарантирует физическое стирание на флеш-накопителях:
+        контроллер может сохранить предыдущие блоки из-за выравнивания износа.
 
         Args:
-            path: File or symbolic link to remove.
+            path: Файл или символическая ссылка для удаления.
 
         Raises:
-            OSError: If the path cannot ultimately be removed.
+            OSError: Если путь не удалось удалить.
 
-    use_working_directory(directory)
-        Set the working directory for one CLI invocation.
+    uussee__wwoorrkkiinngg__ddiirreeccttoorryy(directory)
+        Установить рабочую папку для одного вызова CLI.
 
         Args:
-            directory: Path to an existing directory, or None for the default.
+            directory: Путь к существующей папке или None для значения
+                по умолчанию.
 
         Yields:
-            The active directory for backend operations.
+            Активная папка для операций backend.
 
-    visible_directory(path, name)
-        Return whether a directory should be traversed.
+    vviissiibbllee__ddiirreeccttoorryy(path, name)
+        Проверить, нужно ли обходить папку.
 
         Args:
-            path: Full directory path.
-            name: Directory name.
+            path: Полный путь к папке.
+            name: Имя папки.
 
         Returns:
-            False for hidden entries, application bundles, Python caches,
-            and the source project&#x27;s configuration, tests, docs and build
-            directories.
+            False для скрытых элементов, пакетов приложений, кэша Python,
+            настроек проекта, тестов, документации и папок сборки.
 
-    write_marker(folder, raw_key)
-        Write a password-verification marker into the application directory.
+    wwrriittee__mmaarrkkeerr(folder, raw_key)
+        Записать маркер проверки пароля в папку приложения.
 
         Args:
-            folder: Directory where the marker is written.
-            raw_key: Derived encryption key used to create the marker.
+            folder: Папка, в которую записывается маркер.
+            raw_key: Ключ шифрования для создания маркера.
 
         Raises:
-            OSError: If the marker cannot be written.
+            OSError: Если не удалось записать маркер.
 
-DATA
-    DIRECTORY_SUFFIX = &#x27;.dir.enc&#x27;
-    ITERATIONS = 200000
-    MARKER_FILE = &#x27;.flashlock_marker&#x27;
-    MARKER_MSG = b&#x27;flashlock-v1&#x27;
-    PROTECTED_NAMES = {&#x27;.flashlock_marker&#x27;, &#x27;.flashlock_salt&#x27;, &#x27;FlashLock&#x27;...
-    PROTECTED_PROJECT_DIRS = {&#x27;.git&#x27;, &#x27;.github&#x27;, &#x27;.venv&#x27;, &#x27;build&#x27;, &#x27;config...
-    SALT_FILE = &#x27;.flashlock_salt&#x27;
-    SOURCE_MODULES = (&#x27;flashlock_cli.py&#x27;, &#x27;flashlock_frontend.py&#x27;, &#x27;flashl...
+DDAATTAA
+    DDIIRREECCTTOORRYY__SSUUFFFFIIXX = &#x27;.dir.enc&#x27;
+    IITTEERRAATTIIOONNSS = 200000
+    MMAARRKKEERR__FFIILLEE = &#x27;.flashlock_marker&#x27;
+    MMAARRKKEERR__MMSSGG = b&#x27;flashlock-v1&#x27;
+    OOppttiioonnaall = typing.Optional
+        Optional[X] is equivalent to Union[X, None].
+
+    PPRROOTTEECCTTEEDD__NNAAMMEESS = {&#x27;.flashlock_marker&#x27;, &#x27;.flashlock_salt&#x27;, &#x27;FlashLock&#x27;...
+    PPRROOTTEECCTTEEDD__PPRROOJJEECCTT__DDIIRRSS = {&#x27;.git&#x27;, &#x27;.github&#x27;, &#x27;.venv&#x27;, &#x27;build&#x27;, &#x27;config...
+    SSAALLTT__FFIILLEE = &#x27;.flashlock_salt&#x27;
+    SSOOUURRCCEE__MMOODDUULLEESS = (&#x27;flashlock_cli.py&#x27;, &#x27;flashlock_frontend.py&#x27;, &#x27;flashl...
+    ____aannnnoottaattiioonnss____ = {&#x27;_working_directory&#x27;: _contextvars.ContextVar[typin...
+
+FFIILLEE
+    /Users/evgenyavdoshin/FlashLock/FLaSHLoCK-1/flashlock_backend.py
+
 </pre></section><section id="flashlock_cli"><h2>flashlock_cli</h2><pre>Python Library Documentation: module flashlock_cli
 
-NAME
-    flashlock_cli - Command-line interface for FlashLock.
+NNAAMMEE
+    flashlock_cli - Интерфейс командной строки FlashLock.
 
-FUNCTIONS
-    add_directory_argument(parser, default=&#x27;==SUPPRESS==&#x27;)
-        Register a directory option on the main parser or a subcommand.
-
-        Args:
-            parser: Parser that accepts the option.
-            default: Value to use when the option is omitted.
-
-    interactive_menu()
-        Run the interactive terminal menu until the user exits.
-
-        Returns:
-            Process-style status code.
-
-    main()
-        Parse command-line arguments and dispatch the requested operation.
-
-        Returns:
-            Process-style status code.
-
-    open_frontend(*, choose_directory=False)
-        Launch the Tkinter interface and report startup failures.
+FFUUNNCCTTIIOONNSS
+    aadddd__ddiirreeccttoorryy__aarrgguummeenntt(parser, default=&#x27;==SUPPRESS==&#x27;)
+        Добавить аргумент папки в основной парсер или подкоманду.
 
         Args:
-            choose_directory: Ask for the data folder when opened from Finder.
+            parser: Парсер для регистрации аргумента.
+            default: Значение, если аргумент не задан.
+
+    iinntteerraaccttiivvee__mmeennuu()
+        Показывать меню терминала, пока пользователь не выйдет.
 
         Returns:
-            Process-style status code: zero on success, one on failure.
+            Код завершения процесса.
 
-    password(prompt)
-        Read a password without displaying it in the terminal.
+    mmaaiinn()
+        Разобрать аргументы командной строки и вызвать нужную операцию.
+
+        Returns:
+            Код завершения процесса.
+
+    ooppeenn__ffrroonntteenndd(*, choose_directory=False)
+        Запустить интерфейс Tkinter и сообщить об ошибках запуска.
 
         Args:
-            prompt: Prompt shown before reading input.
+            choose_directory: Запросить папку данных при запуске из Finder.
 
         Returns:
-            Entered password.
+            Код завершения процесса: 0 при успехе, 1 при ошибке.
+
+    ppaasssswwoorrdd(prompt)
+        Запросить пароль, не отображая его в терминале.
+
+        Args:
+            prompt: Текст запроса перед вводом.
+
+        Returns:
+            Введённый пароль.
 
         Raises:
-            SystemExit: If input is cancelled with Ctrl+C or EOF.
+            SystemExit: Если ввод отменён сочетанием Ctrl+C или завершением потока.
 
-    run(args)
-        Run one CLI command and convert filesystem errors to a status code.
+    rruunn(args)
+        Выполнить команду CLI и преобразовать ошибки файловой системы
+        в код завершения.
 
         Args:
-            args: Parsed command-line arguments.
+            args: Разобранные аргументы командной строки.
 
         Returns:
-            Zero on success, one on failure.
+            0 при успехе, 1 при ошибке.
+
+FFIILLEE
+    /Users/evgenyavdoshin/FlashLock/FLaSHLoCK-1/flashlock_cli.py
+
 </pre></section><section id="flashlock_frontend"><h2>flashlock_frontend</h2><pre>Python Library Documentation: module flashlock_frontend
 
-NAME
+NNAAMMEE
     flashlock_frontend
 
-CLASSES
+CCLLAASSSSEESS
     builtins.object
         App
     tkinter.simpledialog.Dialog(tkinter.Toplevel)
         ResetDialog
 
-    class App(builtins.object)
+    class AApppp(builtins.object)
      |  App(root)
      |
-     |  Tkinter interface for encrypting files and managing passwords.
+     |  Интерфейс Tkinter для шифрования файлов и управления паролями.
      |
      |  Attributes:
      |      root: Main Tk window.
@@ -480,83 +477,83 @@ CLASSES
      |
      |  Methods defined here:
      |
-     |  __init__(self, root)
-     |      Initialize the main window and create its controls.
+     |  ____iinniitt____(self, root)
+     |      Настроить главное окно и создать элементы управления.
      |
      |      Args:
      |          root: Tkinter root window owned by the application.
      |
-     |  change_pwd(self, menu_window)
-     |      Open and process the password-change dialog.
+     |  cchhaannggee__ppwwdd(self, menu_window)
+     |      Открыть окно смены пароля и обработать ввод.
      |
      |      Args:
-     |          menu_window: Password-choice dialog replaced by the form.
+     |          menu_window: Окно выбора действия, которое заменяется формой.
      |
-     |  check(self, type)
-     |      Open a password prompt for encryption or decryption.
-     |
-     |      Args:
-     |          type: One for encryption, two for decryption.
-     |
-     |  encr(self)
-     |      Start encryption setup or request the existing password.
-     |
-     |  menu(self)
-     |      Build the main window&#x27;s buttons and working-directory label.
-     |
-     |  password_menu(self)
-     |      Show the password change and reset choices.
-     |
-     |  reset_pwd(self, menu_window=None)
-     |      Confirm and perform password reset.
+     |  cchheecckk(self, type)
+     |      Открыть запрос пароля для шифрования или расшифрования.
      |
      |      Args:
-     |          menu_window: Optional password-choice dialog to close on success.
+     |          type: 1 для шифрования, 2 для расшифрования.
      |
-     |  set_pwd(self)
-     |      Open the first-run dialog for setting and confirming a password.
+     |  eennccrr(self)
+     |      Начать настройку шифрования или запросить текущий пароль.
      |
-     |  show_password(self, checker, entry)
-     |      Toggle password visibility for an entry widget.
+     |  mmeennuu(self)
+     |      Создать кнопки главного окна и подпись с рабочей папкой.
      |
-     |      Args:
-     |          checker: Tk variable indicating whether the password is visible.
-     |          entry: Entry widget whose visibility is changed.
+     |  ppaasssswwoorrdd__mmeennuu(self)
+     |      Показать варианты смены и сброса пароля.
      |
-     |  show_result(self, ok, message)
-     |      Show an operation result in an information or error dialog.
-     |
-     |      Args:
-     |          ok: Whether the operation succeeded.
-     |          message: Result text to display.
-     |
-     |  submit_set_pwd(self, pwd1, pwd2)
-     |      Validate the first password and begin encryption.
+     |  rreesseett__ppwwdd(self, menu_window=None)
+     |      Подтвердить и выполнить сброс пароля.
      |
      |      Args:
-     |          pwd1: New password.
-     |          pwd2: Confirmation of the new password.
+     |          menu_window: Необязательное окно выбора, закрываемое при успехе.
      |
-     |  verify_pwd(self, entered, type)
-     |      Run encryption or decryption with the entered password.
+     |  sseett__ppwwdd(self)
+     |      Открыть окно первого запуска для задания и подтверждения пароля.
+     |
+     |  sshhooww__ppaasssswwoorrdd(self, checker, entry)
+     |      Переключить видимость пароля в поле ввода.
      |
      |      Args:
-     |          entered: Password entered by the user.
-     |          type: One for encryption, two for decryption.
+     |          checker: Переменная Tk, указывающая, виден ли пароль.
+     |          entry: Поле ввода, для которого меняется видимость.
+     |
+     |  sshhooww__rreessuulltt(self, ok, message)
+     |      Показать результат операции в информационном окне или окне ошибки.
+     |
+     |      Args:
+     |          ok: Признак успешного выполнения операции.
+     |          message: Текст результата для показа.
+     |
+     |  ssuubbmmiitt__sseett__ppwwdd(self, pwd1, pwd2)
+     |      Проверить пароль первого запуска и начать шифрование.
+     |
+     |      Args:
+     |          pwd1: Новый пароль.
+     |          pwd2: Подтверждение нового пароля.
+     |
+     |  vveerriiffyy__ppwwdd(self, entered, type)
+     |      Зашифровать или расшифровать данные с введённым паролем.
+     |
+     |      Args:
+     |          entered: Пароль, введённый пользователем.
+     |          type: 1 для шифрования, 2 для расшифрования.
      |
      |  ----------------------------------------------------------------------
      |  Data descriptors defined here:
      |
-     |  __dict__
+     |  ____ddiicctt____
      |      dictionary for instance variables
      |
-     |  __weakref__
+     |  ____wweeaakkrreeff____
      |      list of weak references to the object
 
-    class ResetDialog(tkinter.simpledialog.Dialog)
+    class RReesseettDDiiaalloogg(tkinter.simpledialog.Dialog)
      |  ResetDialog(parent, title=None)
      |
-     |  Request the current password with optional visibility.
+     |  Запросить текущий пароль с возможностью показать его.
      |
      |  Attributes:
      |      entry: Masked password input.
@@ -574,11 +571,11 @@ CLASSES
      |
      |  Methods defined here:
      |
-     |  apply(self)
-     |      Collect the confirmed password before closing.
+     |  aappppllyy(self)
+     |      Получить подтверждённый пароль перед закрытием окна.
      |
-     |  body(self, master)
-     |      Create controls.
+     |  bbooddyy(self, master)
+     |      Создать элементы управления.
      |
      |      Args:
      |          master: Dialog content frame.
@@ -586,13 +583,13 @@ CLASSES
      |      Returns:
      |          Entry to receive keyboard focus.
      |
-     |  toggle(self)
-     |      Update the password mask.
+     |  ttooggggllee(self)
+     |      Изменить видимость пароля.
      |
      |  ----------------------------------------------------------------------
      |  Methods inherited from tkinter.simpledialog.Dialog:
      |
-     |  __init__(self, parent, title=None)
+     |  ____iinniitt____(self, parent, title=None)
      |      Initialize a dialog.
      |
      |      Arguments:
@@ -601,19 +598,19 @@ CLASSES
      |
      |          title -- the dialog title
      |
-     |  buttonbox(self)
+     |  bbuuttttoonnbbooxx(self)
      |      add standard button box.
      |
      |      override if you do not want the standard buttons
      |
-     |  cancel(self, event=None)
+     |  ccaanncceell(self, event=None)
      |
-     |  destroy(self)
+     |  ddeessttrrooyy(self)
      |      Destroy the window
      |
-     |  ok(self, event=None)
+     |  ookk(self, event=None)
      |
-     |  validate(self)
+     |  vvaalliiddaattee(self)
      |      validate the data
      |
      |      This method is called automatically to validate the data before the
@@ -622,17 +619,17 @@ CLASSES
      |  ----------------------------------------------------------------------
      |  Methods inherited from tkinter.Misc:
      |
-     |  __getitem__ = cget(self, key)
+     |  ____ggeettiitteemm____ = cget(self, key)
      |
-     |  __repr__(self)
+     |  ____rreepprr____(self)
      |      Return repr(self).
      |
-     |  __setitem__(self, key, value)
+     |  ____sseettiitteemm____(self, key, value)
      |
-     |  __str__(self)
+     |  ____ssttrr____(self)
      |      Return the window path name of this widget.
      |
-     |  after(self, ms, func=None, *args, **kw)
+     |  aafftteerr(self, ms, func=None, *args)
      |      Call function once after given time.
      |
      |      MS specifies the time in milliseconds. FUNC gives the
@@ -640,20 +637,20 @@ CLASSES
      |      are given as parameters to the function call.  Return
      |      identifier to cancel scheduling with after_cancel.
      |
-     |  after_cancel(self, id)
+     |  aafftteerr__ccaanncceell(self, id)
      |      Cancel scheduling of function identified with ID.
      |
      |      Identifier returned by after or after_idle must be
      |      given as first parameter.
      |
-     |  after_idle(self, func, *args, **kw)
+     |  aafftteerr__iiddllee(self, func, *args)
      |      Call FUNC once if the Tcl main loop has no event to
      |      process.
      |
      |      Return an identifier to cancel the scheduling with
      |      after_cancel.
      |
-     |  after_info(self, id=None)
+     |  aafftteerr__iinnffoo(self, id=None)
      |      Return information about existing event handlers.
      |
      |      With no argument, return a tuple of the identifiers for all existing
@@ -666,14 +663,14 @@ CLASSES
      |      function to be called by the event handler and type is either &#x27;idle&#x27;
      |      or &#x27;timer&#x27; to indicate what kind of event handler it is.
      |
-     |  anchor = grid_anchor(self, anchor=None)
+     |  aanncchhoorr = grid_anchor(self, anchor=None)
      |
-     |  bbox = grid_bbox(self, column=None, row=None, col2=None, row2=None)
+     |  bbbbooxx = grid_bbox(self, column=None, row=None, col2=None, row2=None)
      |
-     |  bell(self, displayof=0)
+     |  bbeellll(self, displayof=0)
      |      Ring a display&#x27;s bell.
      |
-     |  bind(self, sequence=None, func=None, add=None)
+     |  bbiinndd(self, sequence=None, func=None, add=None)
      |      Bind to this widget at event SEQUENCE a call to function FUNC.
      |
      |      SEQUENCE is a string of concatenated event
@@ -712,13 +709,13 @@ CLASSES
      |      If FUNC or SEQUENCE is omitted the bound function or list
      |      of bound events are returned.
      |
-     |  bind_all(self, sequence=None, func=None, add=None)
+     |  bbiinndd__aallll(self, sequence=None, func=None, add=None)
      |      Bind to all widgets at an event SEQUENCE a call to function FUNC.
      |      An additional boolean parameter ADD specifies whether FUNC will
      |      be called additionally to the other bound function or whether
      |      it will replace the previous function. See bind for the return value.
      |
-     |  bind_class(self, className, sequence=None, func=None, add=None)
+     |  bbiinndd__ccllaassss(self, className, sequence=None, func=None, add=None)
      |      Bind to widgets with bindtag CLASSNAME at event
      |      SEQUENCE a call of function FUNC. An additional
      |      boolean parameter ADD specifies whether FUNC will be
@@ -726,7 +723,7 @@ CLASSES
      |      whether it will replace the previous function. See bind for
      |      the return value.
      |
-     |  bindtags(self, tagList=None)
+     |  bbiinnddttaaggss(self, tagList=None)
      |      Set or get the list of bindtags for this widget.
      |
      |      With no argument return the list of all bindtags associated with
@@ -734,39 +731,39 @@ CLASSES
      |      set to this list. The bindtags determine in which order events are
      |      processed (see bind).
      |
-     |  busy = tk_busy_hold(self, **kw)
+     |  bbuussyy = tk_busy_hold(self, **kw)
      |
-     |  busy_cget = tk_busy_cget(self, option)
+     |  bbuussyy__ccggeett = tk_busy_cget(self, option)
      |
-     |  busy_config = tk_busy_configure(self, cnf=None, **kw)
+     |  bbuussyy__ccoonnffiigg = tk_busy_configure(self, cnf=None, **kw)
      |
-     |  busy_configure = tk_busy_configure(self, cnf=None, **kw)
+     |  bbuussyy__ccoonnffiigguurree = tk_busy_configure(self, cnf=None, **kw)
      |
-     |  busy_current = tk_busy_current(self, pattern=None)
+     |  bbuussyy__ccuurrrreenntt = tk_busy_current(self, pattern=None)
      |
-     |  busy_forget = tk_busy_forget(self)
+     |  bbuussyy__ffoorrggeett = tk_busy_forget(self)
      |
-     |  busy_hold = tk_busy_hold(self, **kw)
+     |  bbuussyy__hhoolldd = tk_busy_hold(self, **kw)
      |
-     |  busy_status = tk_busy_status(self)
+     |  bbuussyy__ssttaattuuss = tk_busy_status(self)
      |
-     |  cget(self, key)
-     |      Return the current value of the configuration option.
+     |  ccggeett(self, key)
+     |      Return the resource value for a KEY given as string.
      |
-     |  clipboard_append(self, string, **kw)
+     |  cclliippbbooaarrdd__aappppeenndd(self, string, **kw)
      |      Append STRING to the Tk clipboard.
      |
      |      A widget specified at the optional displayof keyword
      |      argument specifies the target display. The clipboard
      |      can be retrieved with selection_get.
      |
-     |  clipboard_clear(self, **kw)
+     |  cclliippbbooaarrdd__cclleeaarr(self, **kw)
      |      Clear the data in the Tk clipboard.
      |
      |      A widget specified for the optional displayof keyword
      |      argument specifies the target display.
      |
-     |  clipboard_get(self, **kw)
+     |  cclliippbbooaarrdd__ggeett(self, **kw)
      |      Retrieve data from the clipboard on window&#x27;s display.
      |
      |      The window keyword defaults to the root window of the Tkinter
@@ -781,59 +778,53 @@ CLASSES
      |
      |      selection_get(CLIPBOARD)
      |
-     |  columnconfigure = grid_columnconfigure(self, index, cnf={}, **kw)
+     |  ccoolluummnnccoonnffiigguurree = grid_columnconfigure(self, index, cnf={}, **kw)
      |
-     |  config = configure(self, cnf=None, **kw)
+     |  ccoonnffiigg = configure(self, cnf=None, **kw)
      |
-     |  configure(self, cnf=None, **kw)
-     |      Query or modify the configuration options of the widget.
+     |  ccoonnffiigguurree(self, cnf=None, **kw)
+     |      Configure resources of a widget.
      |
-     |      If no arguments are specified, return a dictionary describing
-     |      all of the available options for the widget.
+     |      The values for resources are specified as keyword
+     |      arguments. To get an overview about
+     |      the allowed keyword arguments call the method keys.
      |
-     |      If an option name is specified, then return a tuple describing
-     |      the one named option.
-     |
-     |      If one or more keyword arguments are specified or a dictionary
-     |      is specified, then modify the widget option(s) to have the given
-     |      value(s).
-     |
-     |  deletecommand(self, name)
+     |  ddeelleetteeccoommmmaanndd(self, name)
      |      Internal function.
      |
      |      Delete the Tcl command provided in NAME.
      |
-     |  event_add(self, virtual, *sequences)
+     |  eevveenntt__aadddd(self, virtual, *sequences)
      |      Bind a virtual event VIRTUAL (of the form &lt;&lt;Name&gt;&gt;)
      |      to an event SEQUENCE such that the virtual event is triggered
      |      whenever SEQUENCE occurs.
      |
-     |  event_delete(self, virtual, *sequences)
+     |  eevveenntt__ddeelleettee(self, virtual, *sequences)
      |      Unbind a virtual event VIRTUAL from SEQUENCE.
      |
-     |  event_generate(self, sequence, **kw)
+     |  eevveenntt__ggeenneerraattee(self, sequence, **kw)
      |      Generate an event SEQUENCE. Additional
      |      keyword arguments specify parameter of the event
      |      (e.g. x, y, rootx, rooty).
      |
-     |  event_info(self, virtual=None)
+     |  eevveenntt__iinnffoo(self, virtual=None)
      |      Return a list of all virtual events or the information
      |      about the SEQUENCE bound to the virtual event VIRTUAL.
      |
-     |  focus = focus_set(self)
+     |  ffooccuuss = focus_set(self)
      |
-     |  focus_displayof(self)
+     |  ffooccuuss__ddiissppllaayyooff(self)
      |      Return the widget which has currently the focus on the
      |      display where this widget is located.
      |
      |      Return None if the application does not have the focus.
      |
-     |  focus_force(self)
+     |  ffooccuuss__ffoorrccee(self)
      |      Direct input focus to this widget even if the
      |      application does not have the focus. Use with
      |      caution!
      |
-     |  focus_get(self)
+     |  ffooccuuss__ggeett(self)
      |      Return the widget which has currently the focus in the
      |      application.
      |
@@ -841,58 +832,58 @@ CLASSES
      |      displays. Return None if application does not have
      |      the focus.
      |
-     |  focus_lastfor(self)
+     |  ffooccuuss__llaassttffoorr(self)
      |      Return the widget which would have the focus if top level
      |      for this widget gets the focus from the window manager.
      |
-     |  focus_set(self)
+     |  ffooccuuss__sseett(self)
      |      Direct input focus to this widget.
      |
      |      If the application currently does not have the focus
      |      this widget will get the focus if the application gets
      |      the focus through the window manager.
      |
-     |  getboolean(self, s)
+     |  ggeettbboooolleeaann(self, s)
      |      Return a boolean value for Tcl boolean values true and false given as parameter.
      |
-     |  getdouble(self, s)
+     |  ggeettddoouubbllee(self, s)
      |
-     |  getint(self, s)
+     |  ggeettiinntt(self, s)
      |
-     |  getvar(self, name=&#x27;PY_VAR&#x27;)
+     |  ggeettvvaarr(self, name=&#x27;PY_VAR&#x27;)
      |      Return value of Tcl variable NAME.
      |
-     |  grab_current(self)
+     |  ggrraabb__ccuurrrreenntt(self)
      |      Return widget which has currently the grab in this application
      |      or None.
      |
-     |  grab_release(self)
+     |  ggrraabb__rreelleeaassee(self)
      |      Release grab for this widget if currently set.
      |
-     |  grab_set(self)
+     |  ggrraabb__sseett(self)
      |      Set grab for this widget.
      |
      |      A grab directs all events to this and descendant
      |      widgets in the application.
      |
-     |  grab_set_global(self)
+     |  ggrraabb__sseett__gglloobbaall(self)
      |      Set global grab for this widget.
      |
      |      A global grab directs all events to this and
      |      descendant widgets on the display. Use with caution -
      |      other applications do not get events anymore.
      |
-     |  grab_status(self)
+     |  ggrraabb__ssttaattuuss(self)
      |      Return None, &quot;local&quot; or &quot;global&quot; if this widget has
      |      no, a local or a global grab.
      |
-     |  grid_anchor(self, anchor=None)
+     |  ggrriidd__aanncchhoorr(self, anchor=None)
      |      The anchor value controls how to place the grid within the
-     |      container widget when no row/column has any weight.
+     |      master when no row/column has any weight.
      |
      |      The default anchor is nw.
      |
-     |  grid_bbox(self, column=None, row=None, col2=None, row2=None)
+     |  ggrriidd__bbbbooxx(self, column=None, row=None, col2=None, row2=None)
      |      Return a tuple of integer coordinates for the bounding
      |      box of this widget controlled by the geometry manager grid.
      |
@@ -902,121 +893,117 @@ CLASSES
      |      starts at that cell.
      |
      |      The returned integers specify the offset of the upper left
-     |      corner in the container widget and the width and height.
+     |      corner in the master widget and the width and height.
      |
-     |  grid_columnconfigure(self, index, cnf={}, **kw)
+     |  ggrriidd__ccoolluummnnccoonnffiigguurree(self, index, cnf={}, **kw)
      |      Configure column INDEX of a grid.
      |
-     |      Valid options are minsize (minimum size of the column),
+     |      Valid resources are minsize (minimum size of the column),
      |      weight (how much does additional space propagate to this column)
      |      and pad (how much space to let additionally).
      |
-     |  grid_location(self, x, y)
+     |  ggrriidd__llooccaattiioonn(self, x, y)
      |      Return a tuple of column and row which identify the cell
-     |      at which the pixel at position X and Y inside the container
+     |      at which the pixel at position X and Y inside the master
      |      widget is located.
      |
-     |  grid_propagate(self, flag=[&#x27;_noarg_&#x27;])
+     |  ggrriidd__pprrooppaaggaattee(self, flag=[&#x27;_noarg_&#x27;])
      |      Set or get the status for propagation of geometry information.
      |
-     |      A boolean argument specifies whether the size of this container will
-     |      be determined by the geometry information of its content.
-     |      If no argument is given the current setting will be returned.
+     |      A boolean argument specifies whether the geometry information
+     |      of the slaves will determine the size of this widget. If no argument
+     |      is given, the current setting will be returned.
      |
-     |  grid_rowconfigure(self, index, cnf={}, **kw)
+     |  ggrriidd__rroowwccoonnffiigguurree(self, index, cnf={}, **kw)
      |      Configure row INDEX of a grid.
      |
-     |      Valid options are minsize (minimum size of the row),
+     |      Valid resources are minsize (minimum size of the row),
      |      weight (how much does additional space propagate to this row)
      |      and pad (how much space to let additionally).
      |
-     |  grid_size(self)
+     |  ggrriidd__ssiizzee(self)
      |      Return a tuple of the number of column and rows in the grid.
      |
-     |  grid_slaves(self, row=None, column=None)
-     |      Returns a list of the content widgets.
+     |  ggrriidd__ssllaavveess(self, row=None, column=None)
+     |      Return a list of all slaves of this widget
+     |      in its packing order.
      |
-     |      If no arguments are supplied, a list of all of the content in this
-     |      container widget is returned, most recently managed first.
-     |      If ROW or COLUMN is specified, only the content in the row or
-     |      column is returned.
-     |
-     |  image_names(self)
+     |  iimmaaggee__nnaammeess(self)
      |      Return a list of all existing image names.
      |
-     |  image_types(self)
+     |  iimmaaggee__ttyyppeess(self)
      |      Return a list of all available image types (e.g. photo bitmap).
      |
-     |  info_patchlevel(self)
+     |  iinnffoo__ppaattcchhlleevveell(self)
      |      Returns the exact version of the Tcl library.
      |
-     |  keys(self)
-     |      Return a list of all option names of this widget.
+     |  kkeeyyss(self)
+     |      Return a list of all resource names of this widget.
      |
-     |  lift = tkraise(self, aboveThis=None)
+     |  lliifftt = tkraise(self, aboveThis=None)
      |
-     |  lower(self, belowThis=None)
+     |  lloowweerr(self, belowThis=None)
      |      Lower this widget in the stacking order.
      |
-     |  mainloop(self, n=0)
+     |  mmaaiinnlloooopp(self, n=0)
      |      Call the mainloop of Tk.
      |
-     |  nametowidget(self, name)
+     |  nnaammeettoowwiiddggeett(self, name)
      |      Return the Tkinter instance of a widget identified by
      |      its Tcl name NAME.
      |
-     |  option_add(self, pattern, value, priority=None)
+     |  ooppttiioonn__aadddd(self, pattern, value, priority=None)
      |      Set a VALUE (second parameter) for an option
      |      PATTERN (first parameter).
      |
      |      An optional third parameter gives the numeric priority
      |      (defaults to 80).
      |
-     |  option_clear(self)
+     |  ooppttiioonn__cclleeaarr(self)
      |      Clear the option database.
      |
      |      It will be reloaded if option_add is called.
      |
-     |  option_get(self, name, className)
+     |  ooppttiioonn__ggeett(self, name, className)
      |      Return the value for an option NAME for this widget
      |      with CLASSNAME.
      |
      |      Values with higher priority override lower values.
      |
-     |  option_readfile(self, fileName, priority=None)
+     |  ooppttiioonn__rreeaaddffiillee(self, fileName, priority=None)
      |      Read file FILENAME into the option database.
      |
      |      An optional second parameter gives the numeric
      |      priority.
      |
-     |  pack_propagate(self, flag=[&#x27;_noarg_&#x27;])
+     |  ppaacckk__pprrooppaaggaattee(self, flag=[&#x27;_noarg_&#x27;])
      |      Set or get the status for propagation of geometry information.
      |
-     |      A boolean argument specifies whether the size of this container will
-     |      be determined by the geometry information of its content.
-     |      If no argument is given the current setting will be returned.
+     |      A boolean argument specifies whether the geometry information
+     |      of the slaves will determine the size of this widget. If no argument
+     |      is given the current setting will be returned.
      |
-     |  pack_slaves(self)
-     |      Returns a list of all of the content widgets in the packing order
-     |      for this container.
+     |  ppaacckk__ssllaavveess(self)
+     |      Return a list of all slaves of this widget
+     |      in its packing order.
      |
-     |  place_slaves(self)
-     |      Returns a list of all the content widgets for which this widget is
-     |      the container.
+     |  ppllaaccee__ssllaavveess(self)
+     |      Return a list of all slaves of this widget
+     |      in its packing order.
      |
-     |  propagate = pack_propagate(self, flag=[&#x27;_noarg_&#x27;])
+     |  pprrooppaaggaattee = pack_propagate(self, flag=[&#x27;_noarg_&#x27;])
      |
-     |  quit(self)
+     |  qquuiitt(self)
      |      Quit the Tcl interpreter. All widgets will be destroyed.
      |
-     |  register = _register(self, func, subst=None, needcleanup=1)
+     |  rreeggiisstteerr = _register(self, func, subst=None, needcleanup=1)
      |
-     |  rowconfigure = grid_rowconfigure(self, index, cnf={}, **kw)
+     |  rroowwccoonnffiigguurree = grid_rowconfigure(self, index, cnf={}, **kw)
      |
-     |  selection_clear(self, **kw)
+     |  sseelleeccttiioonn__cclleeaarr(self, **kw)
      |      Clear the current X selection.
      |
-     |  selection_get(self, **kw)
+     |  sseelleeccttiioonn__ggeett(self, **kw)
      |      Return the contents of the current X selection.
      |
      |      A keyword parameter selection specifies the name of
@@ -1026,7 +1013,7 @@ CLASSES
      |      fetched, defaulting to STRING except on X11, where UTF8_STRING is tried
      |      before STRING.
      |
-     |  selection_handle(self, command, **kw)
+     |  sseelleeccttiioonn__hhaannddllee(self, command, **kw)
      |      Specify a function COMMAND to call if the X
      |      selection owned by this widget is queried by another
      |      application.
@@ -1039,13 +1026,13 @@ CLASSES
      |      selection - name of the selection (default PRIMARY),
      |      type - type of the selection (e.g. STRING, FILE_NAME).
      |
-     |  selection_own(self, **kw)
+     |  sseelleeccttiioonn__oowwnn(self, **kw)
      |      Become owner of X selection.
      |
      |      A keyword parameter selection specifies the name of
      |      the selection (default PRIMARY).
      |
-     |  selection_own_get(self, **kw)
+     |  sseelleeccttiioonn__oowwnn__ggeett(self, **kw)
      |      Return owner of X selection.
      |
      |      The following keyword parameter can
@@ -1053,31 +1040,31 @@ CLASSES
      |      selection - name of the selection (default PRIMARY),
      |      type - type of the selection (e.g. STRING, FILE_NAME).
      |
-     |  send(self, interp, cmd, *args)
+     |  sseenndd(self, interp, cmd, *args)
      |      Send Tcl command CMD to different interpreter INTERP to be executed.
      |
-     |  setvar(self, name=&#x27;PY_VAR&#x27;, value=&#x27;1&#x27;)
+     |  sseettvvaarr(self, name=&#x27;PY_VAR&#x27;, value=&#x27;1&#x27;)
      |      Set Tcl variable NAME to VALUE.
      |
-     |  size = grid_size(self)
+     |  ssiizzee = grid_size(self)
      |
-     |  slaves = pack_slaves(self)
+     |  ssllaavveess = pack_slaves(self)
      |
-     |  tk_bisque(self)
+     |  ttkk__bbiissqquuee(self)
      |      Change the color scheme to light brown as used in Tk 3.6 and before.
      |
-     |  tk_busy = tk_busy_hold(self, **kw)
+     |  ttkk__bbuussyy = tk_busy_hold(self, **kw)
      |
-     |  tk_busy_cget(self, option)
+     |  ttkk__bbuussyy__ccggeett(self, option)
      |      Return the value of busy configuration option.
      |
      |      The widget must have been previously made busy by
      |      tk_busy_hold().  Option may have any of the values accepted by
      |      tk_busy_hold().
      |
-     |  tk_busy_config = tk_busy_configure(self, cnf=None, **kw)
+     |  ttkk__bbuussyy__ccoonnffiigg = tk_busy_configure(self, cnf=None, **kw)
      |
-     |  tk_busy_configure(self, cnf=None, **kw)
+     |  ttkk__bbuussyy__ccoonnffiigguurree(self, cnf=None, **kw)
      |      Query or modify the busy configuration options.
      |
      |      The widget must have been previously made busy by
@@ -1092,18 +1079,18 @@ CLASSES
      |          w.option_add(&#x27;*frame.busyCursor&#x27;, &#x27;gumby&#x27;)
      |          w.option_add(&#x27;*Frame.BusyCursor&#x27;, &#x27;gumby&#x27;)
      |
-     |  tk_busy_current(self, pattern=None)
+     |  ttkk__bbuussyy__ccuurrrreenntt(self, pattern=None)
      |      Return a list of widgets that are currently busy.
      |
      |      If a pattern is given, only busy widgets whose path names match
      |      a pattern are returned.
      |
-     |  tk_busy_forget(self)
+     |  ttkk__bbuussyy__ffoorrggeett(self)
      |      Make this widget no longer busy.
      |
      |      User events will again be received by the widget.
      |
-     |  tk_busy_hold(self, **kw)
+     |  ttkk__bbuussyy__hhoolldd(self, **kw)
      |      Make this widget appear busy.
      |
      |      The specified widget and its descendants will be blocked from
@@ -1116,27 +1103,27 @@ CLASSES
      |          cursor: the cursor to be displayed when the widget is made
      |                  busy.
      |
-     |  tk_busy_status(self)
+     |  ttkk__bbuussyy__ssttaattuuss(self)
      |      Return True if the widget is busy, False otherwise.
      |
-     |  tk_focusFollowsMouse(self)
+     |  ttkk__ffooccuussFFoolllloowwssMMoouussee(self)
      |      The widget under mouse will get automatically focus. Can not
      |      be disabled easily.
      |
-     |  tk_focusNext(self)
+     |  ttkk__ffooccuussNNeexxtt(self)
      |      Return the next widget in the focus order which follows
      |      widget which has currently the focus.
      |
      |      The focus order first goes to the next child, then to
      |      the children of the child recursively and then to the
      |      next sibling which is higher in the stacking order.  A
-     |      widget is omitted if it has the takefocus option set
+     |      widget is omitted if it has the takefocus resource set
      |      to 0.
      |
-     |  tk_focusPrev(self)
+     |  ttkk__ffooccuussPPrreevv(self)
      |      Return previous widget in the focus order. See tk_focusNext for details.
      |
-     |  tk_setPalette(self, *args, **kw)
+     |  ttkk__sseettPPaalleettttee(self, *args, **kw)
      |      Set a new color scheme for all widget elements.
      |
      |      A single color as argument will cause that all colors of Tk
@@ -1148,7 +1135,7 @@ CLASSES
      |      background, highlightColor, selectForeground,
      |      disabledForeground, insertBackground, troughColor.
      |
-     |  tk_strictMotif(self, boolean=None)
+     |  ttkk__ssttrriiccttMMoottiiff(self, boolean=None)
      |      Set Tcl internal variable, whether the look and feel
      |      should adhere to Motif.
      |
@@ -1156,10 +1143,10 @@ CLASSES
      |      change if mouse passes over slider).
      |      Returns the set value.
      |
-     |  tkraise(self, aboveThis=None)
+     |  ttkkrraaiissee(self, aboveThis=None)
      |      Raise this widget in the stacking order.
      |
-     |  unbind(self, sequence, funcid=None)
+     |  uunnbbiinndd(self, sequence, funcid=None)
      |      Unbind for this widget the event SEQUENCE.
      |
      |      If FUNCID is given, only unbind the function identified with FUNCID
@@ -1168,293 +1155,293 @@ CLASSES
      |      Otherwise destroy the current binding for SEQUENCE, leaving SEQUENCE
      |      unbound.
      |
-     |  unbind_all(self, sequence)
+     |  uunnbbiinndd__aallll(self, sequence)
      |      Unbind for all widgets for event SEQUENCE all functions.
      |
-     |  unbind_class(self, className, sequence)
+     |  uunnbbiinndd__ccllaassss(self, className, sequence)
      |      Unbind for all widgets with bindtag CLASSNAME for event SEQUENCE
      |      all functions.
      |
-     |  update(self)
+     |  uuppddaattee(self)
      |      Enter event loop until all pending events have been processed by Tcl.
      |
-     |  update_idletasks(self)
+     |  uuppddaattee__iiddlleettaasskkss(self)
      |      Enter event loop until all idle callbacks have been called. This
      |      will update the display of windows but not process events caused by
      |      the user.
      |
-     |  wait_variable(self, name=&#x27;PY_VAR&#x27;)
+     |  wwaaiitt__vvaarriiaabbllee(self, name=&#x27;PY_VAR&#x27;)
      |      Wait until the variable is modified.
      |
      |      A parameter of type IntVar, StringVar, DoubleVar or
      |      BooleanVar must be given.
      |
-     |  wait_visibility(self, window=None)
+     |  wwaaiitt__vviissiibbiilliittyy(self, window=None)
      |      Wait until the visibility of a WIDGET changes
      |      (e.g. it appears).
      |
      |      If no parameter is given self is used.
      |
-     |  wait_window(self, window=None)
+     |  wwaaiitt__wwiinnddooww(self, window=None)
      |      Wait until a WIDGET is destroyed.
      |
      |      If no parameter is given self is used.
      |
-     |  waitvar = wait_variable(self, name=&#x27;PY_VAR&#x27;)
+     |  wwaaiittvvaarr = wait_variable(self, name=&#x27;PY_VAR&#x27;)
      |
-     |  winfo_atom(self, name, displayof=0)
+     |  wwiinnffoo__aattoomm(self, name, displayof=0)
      |      Return integer which represents atom NAME.
      |
-     |  winfo_atomname(self, id, displayof=0)
+     |  wwiinnffoo__aattoommnnaammee(self, id, displayof=0)
      |      Return name of atom with identifier ID.
      |
-     |  winfo_cells(self)
+     |  wwiinnffoo__cceellllss(self)
      |      Return number of cells in the colormap for this widget.
      |
-     |  winfo_children(self)
+     |  wwiinnffoo__cchhiillddrreenn(self)
      |      Return a list of all widgets which are children of this widget.
      |
-     |  winfo_class(self)
+     |  wwiinnffoo__ccllaassss(self)
      |      Return window class name of this widget.
      |
-     |  winfo_colormapfull(self)
+     |  wwiinnffoo__ccoolloorrmmaappffuullll(self)
      |      Return True if at the last color request the colormap was full.
      |
-     |  winfo_containing(self, rootX, rootY, displayof=0)
+     |  wwiinnffoo__ccoonnttaaiinniinngg(self, rootX, rootY, displayof=0)
      |      Return the widget which is at the root coordinates ROOTX, ROOTY.
      |
-     |  winfo_depth(self)
+     |  wwiinnffoo__ddeepptthh(self)
      |      Return the number of bits per pixel.
      |
-     |  winfo_exists(self)
+     |  wwiinnffoo__eexxiissttss(self)
      |      Return true if this widget exists.
      |
-     |  winfo_fpixels(self, number)
+     |  wwiinnffoo__ffppiixxeellss(self, number)
      |      Return the number of pixels for the given distance NUMBER
      |      (e.g. &quot;3c&quot;) as float.
      |
-     |  winfo_geometry(self)
+     |  wwiinnffoo__ggeeoommeettrryy(self)
      |      Return geometry string for this widget in the form &quot;widthxheight+X+Y&quot;.
      |
-     |  winfo_height(self)
+     |  wwiinnffoo__hheeiigghhtt(self)
      |      Return height of this widget.
      |
-     |  winfo_id(self)
+     |  wwiinnffoo__iidd(self)
      |      Return identifier ID for this widget.
      |
-     |  winfo_interps(self, displayof=0)
+     |  wwiinnffoo__iinntteerrppss(self, displayof=0)
      |      Return the name of all Tcl interpreters for this display.
      |
-     |  winfo_ismapped(self)
+     |  wwiinnffoo__iissmmaappppeedd(self)
      |      Return true if this widget is mapped.
      |
-     |  winfo_manager(self)
+     |  wwiinnffoo__mmaannaaggeerr(self)
      |      Return the window manager name for this widget.
      |
-     |  winfo_name(self)
+     |  wwiinnffoo__nnaammee(self)
      |      Return the name of this widget.
      |
-     |  winfo_parent(self)
+     |  wwiinnffoo__ppaarreenntt(self)
      |      Return the name of the parent of this widget.
      |
-     |  winfo_pathname(self, id, displayof=0)
+     |  wwiinnffoo__ppaatthhnnaammee(self, id, displayof=0)
      |      Return the pathname of the widget given by ID.
      |
-     |  winfo_pixels(self, number)
+     |  wwiinnffoo__ppiixxeellss(self, number)
      |      Rounded integer value of winfo_fpixels.
      |
-     |  winfo_pointerx(self)
+     |  wwiinnffoo__ppooiinntteerrxx(self)
      |      Return the x coordinate of the pointer on the root window.
      |
-     |  winfo_pointerxy(self)
+     |  wwiinnffoo__ppooiinntteerrxxyy(self)
      |      Return a tuple of x and y coordinates of the pointer on the root window.
      |
-     |  winfo_pointery(self)
+     |  wwiinnffoo__ppooiinntteerryy(self)
      |      Return the y coordinate of the pointer on the root window.
      |
-     |  winfo_reqheight(self)
+     |  wwiinnffoo__rreeqqhheeiigghhtt(self)
      |      Return requested height of this widget.
      |
-     |  winfo_reqwidth(self)
+     |  wwiinnffoo__rreeqqwwiiddtthh(self)
      |      Return requested width of this widget.
      |
-     |  winfo_rgb(self, color)
+     |  wwiinnffoo__rrggbb(self, color)
      |      Return a tuple of integer RGB values in range(65536) for color in this widget.
      |
-     |  winfo_rootx(self)
+     |  wwiinnffoo__rroooottxx(self)
      |      Return x coordinate of upper left corner of this widget on the
      |      root window.
      |
-     |  winfo_rooty(self)
+     |  wwiinnffoo__rroooottyy(self)
      |      Return y coordinate of upper left corner of this widget on the
      |      root window.
      |
-     |  winfo_screen(self)
+     |  wwiinnffoo__ssccrreeeenn(self)
      |      Return the screen name of this widget.
      |
-     |  winfo_screencells(self)
+     |  wwiinnffoo__ssccrreeeenncceellllss(self)
      |      Return the number of the cells in the colormap of the screen
      |      of this widget.
      |
-     |  winfo_screendepth(self)
+     |  wwiinnffoo__ssccrreeeennddeepptthh(self)
      |      Return the number of bits per pixel of the root window of the
      |      screen of this widget.
      |
-     |  winfo_screenheight(self)
+     |  wwiinnffoo__ssccrreeeennhheeiigghhtt(self)
      |      Return the number of pixels of the height of the screen of this widget
      |      in pixel.
      |
-     |  winfo_screenmmheight(self)
+     |  wwiinnffoo__ssccrreeeennmmmmhheeiigghhtt(self)
      |      Return the number of pixels of the height of the screen of
      |      this widget in mm.
      |
-     |  winfo_screenmmwidth(self)
+     |  wwiinnffoo__ssccrreeeennmmmmwwiiddtthh(self)
      |      Return the number of pixels of the width of the screen of
      |      this widget in mm.
      |
-     |  winfo_screenvisual(self)
+     |  wwiinnffoo__ssccrreeeennvviissuuaall(self)
      |      Return one of the strings directcolor, grayscale, pseudocolor,
      |      staticcolor, staticgray, or truecolor for the default
      |      colormodel of this screen.
      |
-     |  winfo_screenwidth(self)
+     |  wwiinnffoo__ssccrreeeennwwiiddtthh(self)
      |      Return the number of pixels of the width of the screen of
      |      this widget in pixel.
      |
-     |  winfo_server(self)
+     |  wwiinnffoo__sseerrvveerr(self)
      |      Return information of the X-Server of the screen of this widget in
      |      the form &quot;XmajorRminor vendor vendorVersion&quot;.
      |
-     |  winfo_toplevel(self)
+     |  wwiinnffoo__ttoopplleevveell(self)
      |      Return the toplevel widget of this widget.
      |
-     |  winfo_viewable(self)
+     |  wwiinnffoo__vviieewwaabbllee(self)
      |      Return true if the widget and all its higher ancestors are mapped.
      |
-     |  winfo_visual(self)
+     |  wwiinnffoo__vviissuuaall(self)
      |      Return one of the strings directcolor, grayscale, pseudocolor,
      |      staticcolor, staticgray, or truecolor for the
      |      colormodel of this widget.
      |
-     |  winfo_visualid(self)
+     |  wwiinnffoo__vviissuuaalliidd(self)
      |      Return the X identifier for the visual for this widget.
      |
-     |  winfo_visualsavailable(self, includeids=False)
+     |  wwiinnffoo__vviissuuaallssaavvaaiillaabbllee(self, includeids=False)
      |      Return a list of all visuals available for the screen
      |      of this widget.
      |
      |      Each item in the list consists of a visual name (see winfo_visual), a
      |      depth and if includeids is true is given also the X identifier.
      |
-     |  winfo_vrootheight(self)
+     |  wwiinnffoo__vvrrooootthheeiigghhtt(self)
      |      Return the height of the virtual root window associated with this
      |      widget in pixels. If there is no virtual root window return the
      |      height of the screen.
      |
-     |  winfo_vrootwidth(self)
+     |  wwiinnffoo__vvrroooottwwiiddtthh(self)
      |      Return the width of the virtual root window associated with this
      |      widget in pixel. If there is no virtual root window return the
      |      width of the screen.
      |
-     |  winfo_vrootx(self)
+     |  wwiinnffoo__vvrroooottxx(self)
      |      Return the x offset of the virtual root relative to the root
      |      window of the screen of this widget.
      |
-     |  winfo_vrooty(self)
+     |  wwiinnffoo__vvrroooottyy(self)
      |      Return the y offset of the virtual root relative to the root
      |      window of the screen of this widget.
      |
-     |  winfo_width(self)
+     |  wwiinnffoo__wwiiddtthh(self)
      |      Return the width of this widget.
      |
-     |  winfo_x(self)
+     |  wwiinnffoo__xx(self)
      |      Return the x coordinate of the upper left corner of this widget
      |      in the parent.
      |
-     |  winfo_y(self)
+     |  wwiinnffoo__yy(self)
      |      Return the y coordinate of the upper left corner of this widget
      |      in the parent.
      |
      |  ----------------------------------------------------------------------
      |  Data descriptors inherited from tkinter.Misc:
      |
-     |  __dict__
+     |  ____ddiicctt____
      |      dictionary for instance variables
      |
-     |  __weakref__
+     |  ____wweeaakkrreeff____
      |      list of weak references to the object
      |
      |  ----------------------------------------------------------------------
      |  Methods inherited from tkinter.Wm:
      |
-     |  aspect = wm_aspect(self, minNumer=None, minDenom=None, maxNumer=None, maxDenom=None)
+     |  aassppeecctt = wm_aspect(self, minNumer=None, minDenom=None, maxNumer=None, maxDenom=None)
      |
-     |  attributes = wm_attributes(self, *args, return_python_dict=False, **kwargs)
+     |  aattttrriibbuutteess = wm_attributes(self, *args, return_python_dict=False, **kwargs)
      |
-     |  client = wm_client(self, name=None)
+     |  cclliieenntt = wm_client(self, name=None)
      |
-     |  colormapwindows = wm_colormapwindows(self, *wlist)
+     |  ccoolloorrmmaappwwiinnddoowwss = wm_colormapwindows(self, *wlist)
      |
-     |  command = wm_command(self, value=None)
+     |  ccoommmmaanndd = wm_command(self, value=None)
      |
-     |  deiconify = wm_deiconify(self)
+     |  ddeeiiccoonniiffyy = wm_deiconify(self)
      |
-     |  focusmodel = wm_focusmodel(self, model=None)
+     |  ffooccuussmmooddeell = wm_focusmodel(self, model=None)
      |
-     |  forget = wm_forget(self, window)
+     |  ffoorrggeett = wm_forget(self, window)
      |
-     |  frame = wm_frame(self)
+     |  ffrraammee = wm_frame(self)
      |
-     |  geometry = wm_geometry(self, newGeometry=None)
+     |  ggeeoommeettrryy = wm_geometry(self, newGeometry=None)
      |
-     |  grid = wm_grid(self, baseWidth=None, baseHeight=None, widthInc=None, heightInc=None)
+     |  ggrriidd = wm_grid(self, baseWidth=None, baseHeight=None, widthInc=None, heightInc=None)
      |
-     |  group = wm_group(self, pathName=None)
+     |  ggrroouupp = wm_group(self, pathName=None)
      |
-     |  iconbitmap = wm_iconbitmap(self, bitmap=None, default=None)
+     |  iiccoonnbbiittmmaapp = wm_iconbitmap(self, bitmap=None, default=None)
      |
-     |  iconify = wm_iconify(self)
+     |  iiccoonniiffyy = wm_iconify(self)
      |
-     |  iconmask = wm_iconmask(self, bitmap=None)
+     |  iiccoonnmmaasskk = wm_iconmask(self, bitmap=None)
      |
-     |  iconname = wm_iconname(self, newName=None)
+     |  iiccoonnnnaammee = wm_iconname(self, newName=None)
      |
-     |  iconphoto = wm_iconphoto(self, default=False, *args)
+     |  iiccoonnpphhoottoo = wm_iconphoto(self, default=False, *args)
      |
-     |  iconposition = wm_iconposition(self, x=None, y=None)
+     |  iiccoonnppoossiittiioonn = wm_iconposition(self, x=None, y=None)
      |
-     |  iconwindow = wm_iconwindow(self, pathName=None)
+     |  iiccoonnwwiinnddooww = wm_iconwindow(self, pathName=None)
      |
-     |  manage = wm_manage(self, widget)
+     |  mmaannaaggee = wm_manage(self, widget)
      |
-     |  maxsize = wm_maxsize(self, width=None, height=None)
+     |  mmaaxxssiizzee = wm_maxsize(self, width=None, height=None)
      |
-     |  minsize = wm_minsize(self, width=None, height=None)
+     |  mmiinnssiizzee = wm_minsize(self, width=None, height=None)
      |
-     |  overrideredirect = wm_overrideredirect(self, boolean=None)
+     |  oovveerrrriiddeerreeddiirreecctt = wm_overrideredirect(self, boolean=None)
      |
-     |  positionfrom = wm_positionfrom(self, who=None)
+     |  ppoossiittiioonnffrroomm = wm_positionfrom(self, who=None)
      |
-     |  protocol = wm_protocol(self, name=None, func=None)
+     |  pprroottooccooll = wm_protocol(self, name=None, func=None)
      |
-     |  resizable = wm_resizable(self, width=None, height=None)
+     |  rreessiizzaabbllee = wm_resizable(self, width=None, height=None)
      |
-     |  sizefrom = wm_sizefrom(self, who=None)
+     |  ssiizzeeffrroomm = wm_sizefrom(self, who=None)
      |
-     |  state = wm_state(self, newstate=None)
+     |  ssttaattee = wm_state(self, newstate=None)
      |
-     |  title = wm_title(self, string=None)
+     |  ttiittllee = wm_title(self, string=None)
      |
-     |  transient = wm_transient(self, master=None)
+     |  ttrraannssiieenntt = wm_transient(self, master=None)
      |
-     |  withdraw = wm_withdraw(self)
+     |  wwiitthhddrraaww = wm_withdraw(self)
      |
-     |  wm_aspect(self, minNumer=None, minDenom=None, maxNumer=None, maxDenom=None)
+     |  wwmm__aassppeecctt(self, minNumer=None, minDenom=None, maxNumer=None, maxDenom=None)
      |      Instruct the window manager to set the aspect ratio (width/height)
      |      of this widget to be between MINNUMER/MINDENOM and MAXNUMER/MAXDENOM. Return a tuple
      |      of the actual values if no argument is given.
      |
-     |  wm_attributes(self, *args, return_python_dict=False, **kwargs)
+     |  wwmm__aattttrriibbuutteess(self, *args, return_python_dict=False, **kwargs)
      |      Return or sets platform specific attributes.
      |
      |      When called with a single argument return_python_dict=True,
@@ -1467,54 +1454,54 @@ CLASSES
      |      specific option.  When called with keyword arguments, set the
      |      corresponding attributes.
      |
-     |  wm_client(self, name=None)
+     |  wwmm__cclliieenntt(self, name=None)
      |      Store NAME in WM_CLIENT_MACHINE property of this widget. Return
      |      current value.
      |
-     |  wm_colormapwindows(self, *wlist)
+     |  wwmm__ccoolloorrmmaappwwiinnddoowwss(self, *wlist)
      |      Store list of window names (WLIST) into WM_COLORMAPWINDOWS property
      |      of this widget. This list contains windows whose colormaps differ from their
      |      parents. Return current list of widgets if WLIST is empty.
      |
-     |  wm_command(self, value=None)
+     |  wwmm__ccoommmmaanndd(self, value=None)
      |      Store VALUE in WM_COMMAND property. It is the command
      |      which shall be used to invoke the application. Return current
      |      command if VALUE is None.
      |
-     |  wm_deiconify(self)
+     |  wwmm__ddeeiiccoonniiffyy(self)
      |      Deiconify this widget. If it was never mapped it will not be mapped.
      |      On Windows it will raise this widget and give it the focus.
      |
-     |  wm_focusmodel(self, model=None)
+     |  wwmm__ffooccuussmmooddeell(self, model=None)
      |      Set focus model to MODEL. &quot;active&quot; means that this widget will claim
      |      the focus itself, &quot;passive&quot; means that the window manager shall give
      |      the focus. Return current focus model if MODEL is None.
      |
-     |  wm_forget(self, window)
+     |  wwmm__ffoorrggeett(self, window)
      |      The window will be unmapped from the screen and will no longer
      |      be managed by wm. toplevel windows will be treated like frame
      |      windows once they are no longer managed by wm, however, the menu
      |      option configuration will be remembered and the menus will return
      |      once the widget is managed again.
      |
-     |  wm_frame(self)
+     |  wwmm__ffrraammee(self)
      |      Return identifier for decorative frame of this widget if present.
      |
-     |  wm_geometry(self, newGeometry=None)
+     |  wwmm__ggeeoommeettrryy(self, newGeometry=None)
      |      Set geometry to NEWGEOMETRY of the form =widthxheight+x+y. Return
      |      current value if None is given.
      |
-     |  wm_grid(self, baseWidth=None, baseHeight=None, widthInc=None, heightInc=None)
+     |  wwmm__ggrriidd(self, baseWidth=None, baseHeight=None, widthInc=None, heightInc=None)
      |      Instruct the window manager that this widget shall only be
      |      resized on grid boundaries. WIDTHINC and HEIGHTINC are the width and
      |      height of a grid unit in pixels. BASEWIDTH and BASEHEIGHT are the
      |      number of grid units requested in Tk_GeometryRequest.
      |
-     |  wm_group(self, pathName=None)
+     |  wwmm__ggrroouupp(self, pathName=None)
      |      Set the group leader widgets for related widgets to PATHNAME. Return
      |      the group leader of this widget if None is given.
      |
-     |  wm_iconbitmap(self, bitmap=None, default=None)
+     |  wwmm__iiccoonnbbiittmmaapp(self, bitmap=None, default=None)
      |      Set bitmap for the iconified widget to BITMAP. Return
      |      the bitmap if None is given.
      |
@@ -1524,18 +1511,18 @@ CLASSES
      |      (example: root.iconbitmap(default=&#x27;myicon.ico&#x27;) ).  See Tk
      |      documentation for more information.
      |
-     |  wm_iconify(self)
+     |  wwmm__iiccoonniiffyy(self)
      |      Display widget as icon.
      |
-     |  wm_iconmask(self, bitmap=None)
+     |  wwmm__iiccoonnmmaasskk(self, bitmap=None)
      |      Set mask for the icon bitmap of this widget. Return the
      |      mask if None is given.
      |
-     |  wm_iconname(self, newName=None)
+     |  wwmm__iiccoonnnnaammee(self, newName=None)
      |      Set the name of the icon for this widget. Return the name if
      |      None is given.
      |
-     |  wm_iconphoto(self, default=False, *args)
+     |  wwmm__iiccoonnpphhoottoo(self, default=False, *args)
      |      Sets the titlebar icon for this window based on the named photo
      |      images passed through args. If default is True, this is applied to
      |      all future created toplevels as well.
@@ -1556,71 +1543,75 @@ CLASSES
      |
      |      On Macintosh, this currently does nothing.
      |
-     |  wm_iconposition(self, x=None, y=None)
+     |  wwmm__iiccoonnppoossiittiioonn(self, x=None, y=None)
      |      Set the position of the icon of this widget to X and Y. Return
-     |      a tuple of the current values of X and Y if None is given.
+     |      a tuple of the current values of X and X if None is given.
      |
-     |  wm_iconwindow(self, pathName=None)
+     |  wwmm__iiccoonnwwiinnddooww(self, pathName=None)
      |      Set widget PATHNAME to be displayed instead of icon. Return the current
      |      value if None is given.
      |
-     |  wm_manage(self, widget)
+     |  wwmm__mmaannaaggee(self, widget)
      |      The widget specified will become a stand alone top-level window.
      |      The window will be decorated with the window managers title bar,
      |      etc.
      |
-     |  wm_maxsize(self, width=None, height=None)
+     |  wwmm__mmaaxxssiizzee(self, width=None, height=None)
      |      Set max WIDTH and HEIGHT for this widget. If the window is gridded
      |      the values are given in grid units. Return the current values if None
      |      is given.
      |
-     |  wm_minsize(self, width=None, height=None)
+     |  wwmm__mmiinnssiizzee(self, width=None, height=None)
      |      Set min WIDTH and HEIGHT for this widget. If the window is gridded
      |      the values are given in grid units. Return the current values if None
      |      is given.
      |
-     |  wm_overrideredirect(self, boolean=None)
+     |  wwmm__oovveerrrriiddeerreeddiirreecctt(self, boolean=None)
      |      Instruct the window manager to ignore this widget
      |      if BOOLEAN is given with 1. Return the current value if None
      |      is given.
      |
-     |  wm_positionfrom(self, who=None)
+     |  wwmm__ppoossiittiioonnffrroomm(self, who=None)
      |      Instruct the window manager that the position of this widget shall
      |      be defined by the user if WHO is &quot;user&quot;, and by its own policy if WHO is
      |      &quot;program&quot;.
      |
-     |  wm_protocol(self, name=None, func=None)
+     |  wwmm__pprroottooccooll(self, name=None, func=None)
      |      Bind function FUNC to command NAME for this widget.
      |      Return the function bound to NAME if None is given. NAME could be
      |      e.g. &quot;WM_SAVE_YOURSELF&quot; or &quot;WM_DELETE_WINDOW&quot;.
      |
-     |  wm_resizable(self, width=None, height=None)
+     |  wwmm__rreessiizzaabbllee(self, width=None, height=None)
      |      Instruct the window manager whether this width can be resized
      |      in WIDTH or HEIGHT. Both values are boolean values.
      |
-     |  wm_sizefrom(self, who=None)
+     |  wwmm__ssiizzeeffrroomm(self, who=None)
      |      Instruct the window manager that the size of this widget shall
      |      be defined by the user if WHO is &quot;user&quot;, and by its own policy if WHO is
      |      &quot;program&quot;.
      |
-     |  wm_state(self, newstate=None)
+     |  wwmm__ssttaattee(self, newstate=None)
      |      Query or set the state of this widget as one of normal, icon,
      |      iconic (see wm_iconwindow), withdrawn, or zoomed (Windows only).
      |
-     |  wm_title(self, string=None)
+     |  wwmm__ttiittllee(self, string=None)
      |      Set the title of this widget.
      |
-     |  wm_transient(self, master=None)
+     |  wwmm__ttrraannssiieenntt(self, master=None)
      |      Instruct the window manager that this widget is transient
      |      with regard to widget MASTER.
      |
-     |  wm_withdraw(self)
+     |  wwmm__wwiitthhddrraaww(self)
      |      Withdraw this widget from the screen such that it is unmapped
      |      and forgotten by the window manager. Re-draw it with wm_deiconify.
 
-FUNCTIONS
-    main()
-        Create the Tkinter root window and start the event loop.
+FFUUNNCCTTIIOONNSS
+    mmaaiinn()
+        Создать корневое окно Tkinter и запустить цикл обработки событий.
+
+FFIILLEE
+    /Users/evgenyavdoshin/FlashLock/FLaSHLoCK-1/flashlock_frontend.py
+
 </pre></section>
 </body>
 </html>

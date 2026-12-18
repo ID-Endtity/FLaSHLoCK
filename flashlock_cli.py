@@ -1,4 +1,4 @@
-"""Command-line interface for FlashLock."""
+"""Интерфейс командной строки FlashLock."""
 
 import argparse
 import getpass
@@ -9,13 +9,13 @@ from flashlock_backend import FlashLockError
 
 
 def open_frontend(*, choose_directory=False):
-    """Launch the Tkinter interface and report startup failures.
+    """Запустить интерфейс Tkinter и сообщить об ошибках запуска.
 
     Args:
-        choose_directory: Ask for the data folder when opened from Finder.
+        choose_directory: Запросить папку данных при запуске из Finder.
 
     Returns:
-        Process-style status code: zero on success, one on failure.
+        Код завершения процесса: 0 при успехе, 1 при ошибке.
     """
     try:
         import tkinter as tk
@@ -51,10 +51,10 @@ def open_frontend(*, choose_directory=False):
 
 
 def interactive_menu():
-    """Run the interactive terminal menu until the user exits.
+    """Показывать меню терминала, пока пользователь не выйдет.
 
     Returns:
-        Process-style status code.
+        Код завершения процесса.
     """
     while True:
         print("\nFlashLock")
@@ -89,16 +89,16 @@ def interactive_menu():
 
 
 def password(prompt):
-    """Read a password without displaying it in the terminal.
+    """Запросить пароль, не отображая его в терминале.
 
     Args:
-        prompt: Prompt shown before reading input.
+        prompt: Текст запроса перед вводом.
 
     Returns:
-        Entered password.
+        Введённый пароль.
 
     Raises:
-        SystemExit: If input is cancelled with Ctrl+C or EOF.
+        SystemExit: Если ввод отменён сочетанием Ctrl+C или завершением потока.
     """
     try:
         return getpass.getpass(prompt)
@@ -108,13 +108,14 @@ def password(prompt):
 
 
 def run(args):
-    """Run one CLI command and convert filesystem errors to a status code.
+    """Выполнить команду CLI и преобразовать ошибки файловой системы
+    в код завершения.
 
     Args:
-        args: Parsed command-line arguments.
+        args: Разобранные аргументы командной строки.
 
     Returns:
-        Zero on success, one on failure.
+        0 при успехе, 1 при ошибке.
     """
     try:
         return _run(args)
@@ -127,13 +128,13 @@ def run(args):
 
 
 def _run(args):
-    """Execute a parsed command after collecting any required passwords.
+    """Выполнить команду после запроса необходимых паролей.
 
     Args:
-        args: Parsed command-line arguments.
+        args: Разобранные аргументы командной строки.
 
     Returns:
-        Zero on success, one on failure.
+        0 при успехе, 1 при ошибке.
     """
     if args.command == "encrypt":
         if backend.has_marker():
@@ -169,7 +170,7 @@ def _run(args):
                 print("Cancelled.")
                 return 0
         ok, message = backend.reset_password(secret)
-    else:  # status
+    else:  # команда проверки состояния
         print(f"Directory: {backend.app_dir()}")
         print(f"Password set: {'yes' if backend.has_marker() else 'no'}")
         try:
@@ -185,11 +186,11 @@ def _run(args):
 
 
 def add_directory_argument(parser, default=argparse.SUPPRESS):
-    """Register a directory option on the main parser or a subcommand.
+    """Добавить аргумент папки в основной парсер или подкоманду.
 
     Args:
-        parser: Parser that accepts the option.
-        default: Value to use when the option is omitted.
+        parser: Парсер для регистрации аргумента.
+        default: Значение, если аргумент не задан.
     """
     parser.add_argument(
         "-d", "--directory", metavar="PATH", default=default,
@@ -198,10 +199,10 @@ def add_directory_argument(parser, default=argparse.SUPPRESS):
 
 
 def main():
-    """Parse command-line arguments and dispatch the requested operation.
+    """Разобрать аргументы командной строки и вызвать нужную операцию.
 
     Returns:
-        Process-style status code.
+        Код завершения процесса.
     """
     parser = argparse.ArgumentParser(
         prog="flashlock",

@@ -1,7 +1,7 @@
 """FlashLock backend — вся логика шифрования, без интерфейса.
 
-Фронтенд (frontend.py) запрашивает и проверяет пароль, а затем вызывает
-backend.encrypt() или backend.decrypt(). Всё остальное находится здесь.
+Фронтенд запрашивает пароль, а затем вызывает функции шифрования или
+расшифрования из этого модуля.
 """
 
 import base64
@@ -49,14 +49,14 @@ PROTECTED_PROJECT_DIRS = {
 
 
 class FlashLockError(Exception):
-    """An operation failed with a message suitable for CLI or GUI users."""
+    """Ошибка операции с сообщением для пользователя CLI или GUI."""
 
 
 def app_dir():
-    """Return the directory used for FlashLock data and encrypted files.
+    """Вернуть папку FlashLock для данных и зашифрованных файлов.
 
     Returns:
-        Absolute path to the application directory.
+        Абсолютный путь к папке приложения.
     """
     selected_directory = _working_directory.get()
     if selected_directory is not None:
@@ -71,13 +71,13 @@ def app_dir():
 
 
 def _is_protected_directory(path):
-    """Identify a project support folder or the bundled Windows runtime.
+    """Определить служебную папку проекта или комплект Windows.
 
     Args:
-        path: Directory to check.
+        path: Проверяемая папка.
 
     Returns:
-        True if the directory contains protected application or project files.
+        True, если папка содержит защищённые файлы приложения или проекта.
     """
     if path.name == "_internal" and getattr(sys, "frozen", False):
         return path.resolve() == Path(__file__).resolve().parent
@@ -89,18 +89,18 @@ def _is_protected_directory(path):
 
 
 def resolve_working_directory(directory):
-    """Resolve a user-supplied path to an existing directory.
+    """Преобразовать указанный пользователем путь в существующую папку.
 
     Args:
-        directory: Absolute, relative, or tilde-prefixed directory path.
+        directory: Абсолютный или относительный путь, возможно с тильдой.
 
     Returns:
-        Absolute path to the selected directory.
+        Абсолютный путь к выбранной папке.
 
     Raises:
-        OSError: If the directory is missing, inaccessible or reserved by
-            the project.
-        RuntimeError: If the home directory cannot be resolved.
+        OSError: Если папка отсутствует, недоступна или зарезервирована
+            проектом.
+        RuntimeError: Если не удалось определить домашнюю папку.
     """
     path = Path(directory).expanduser().resolve(strict=True)
     if not stat.S_ISDIR(path.stat().st_mode):
@@ -113,13 +113,14 @@ def resolve_working_directory(directory):
 
 @contextmanager
 def use_working_directory(directory):
-    """Set the working directory for one CLI invocation.
+    """Установить рабочую папку для одного вызова CLI.
 
     Args:
-        directory: Path to an existing directory, or None for the default.
+        directory: Путь к существующей папке или None для значения
+            по умолчанию.
 
     Yields:
-        The active directory for backend operations.
+        Активная папка для операций backend.
     """
     if directory is None:
         yield app_dir()
@@ -133,16 +134,16 @@ def use_working_directory(directory):
 
 
 def get_salt(folder):
-    """Read the key-derivation salt or create it on first use.
+    """Прочитать соль для ключа или создать её при первом запуске.
 
     Args:
-        folder: Directory containing the salt file.
+        folder: Папка, в которой хранится файл соли.
 
     Returns:
-        Existing or newly generated 16-byte salt.
+        Существующая или только что созданная соль длиной 16 байт.
 
     Raises:
-        OSError: If the salt file cannot be read or created.
+        OSError: Если не удалось прочитать или создать файл соли.
     """
     salt_path = os.path.join(folder, SALT_FILE)
     if os.path.exists(salt_path):
@@ -156,14 +157,14 @@ def get_salt(folder):
 
 
 def derive_key(password, salt):
-    """Derive a 32-byte encryption key using PBKDF2-HMAC-SHA256.
+    """Получить ключ шифрования длиной 32 байта через PBKDF2-HMAC-SHA256.
 
     Args:
-        password: User password as text.
-        salt: Salt bytes used for key derivation.
+        password: Пароль пользователя в виде текста.
+        salt: Байты соли для получения ключа.
 
     Returns:
-        32-byte derived key.
+        Полученный ключ длиной 32 байта.
     """
     password_bytes = password.encode("utf-8")
     derived_key = hashlib.pbkdf2_hmac(
@@ -173,40 +174,40 @@ def derive_key(password, salt):
 
 
 def fernet_key(raw_key):
-    """Encode a raw key in the URL-safe Base64 format Fernet requires.
+    """Закодировать ключ в формате URL-safe Base64, который требует Fernet.
 
     Args:
-        raw_key: Raw 32-byte encryption key.
+        raw_key: Исходный ключ шифрования длиной 32 байта.
 
     Returns:
-        URL-safe Base64 encoded key.
+        Ключ, закодированный в URL-safe Base64.
     """
     encoded_key = base64.urlsafe_b64encode(raw_key)
     return encoded_key
 
 
 def make_marker(raw_key):
-    """Create the HMAC password-verification marker.
+    """Создать HMAC-маркер для проверки пароля.
 
     Args:
-        raw_key: Derived encryption key.
+        raw_key: Полученный ключ шифрования.
 
     Returns:
-        32-byte HMAC-SHA256 digest.
+        Хеш HMAC-SHA256 длиной 32 байта.
     """
     marker_tag = hmac.new(raw_key, MARKER_MSG, hashlib.sha256).digest()
     return marker_tag
 
 
 def write_marker(folder, raw_key):
-    """Write a password-verification marker into the application directory.
+    """Записать маркер проверки пароля в папку приложения.
 
     Args:
-        folder: Directory where the marker is written.
-        raw_key: Derived encryption key used to create the marker.
+        folder: Папка, в которую записывается маркер.
+        raw_key: Ключ шифрования для создания маркера.
 
     Raises:
-        OSError: If the marker cannot be written.
+        OSError: Если не удалось записать маркер.
     """
     marker_tag = make_marker(raw_key)
     with open(os.path.join(folder, MARKER_FILE), "wb") as file:
@@ -214,17 +215,17 @@ def write_marker(folder, raw_key):
 
 
 def check_marker(folder, raw_key):
-    """Check whether a key matches the stored password marker.
+    """Проверить, соответствует ли ключ сохранённому маркеру пароля.
 
     Args:
-        folder: Directory containing the marker.
-        raw_key: Candidate derived encryption key.
+        folder: Папка с маркером.
+        raw_key: Проверяемый ключ шифрования.
 
     Returns:
-        True when the marker matches, otherwise False.
+        True, если маркер совпадает, иначе False.
 
     Raises:
-        OSError: If an existing marker cannot be read.
+        OSError: Если не удалось прочитать существующий маркер.
     """
     marker_path = os.path.join(folder, MARKER_FILE)
     if not os.path.exists(marker_path):
@@ -236,25 +237,25 @@ def check_marker(folder, raw_key):
 
 
 def has_marker():
-    """Return whether FlashLock has a stored password marker.
+    """Проверить, сохранён ли маркер пароля FlashLock.
 
     Returns:
-        True if the marker exists in the application directory.
+        True, если маркер есть в папке приложения.
     """
     return os.path.exists(os.path.join(app_dir(), MARKER_FILE))
 
 
 def secure_delete(path):
-    """Best-effort overwrite and remove a file, or remove a symlink.
+    """По возможности перезаписать и удалить файл либо удалить ссылку.
 
-    Overwriting cannot guarantee physical erasure on flash storage because
-    wear-leveling may retain earlier blocks.
+    Перезапись не гарантирует физическое стирание на флеш-накопителях:
+    контроллер может сохранить предыдущие блоки из-за выравнивания износа.
 
     Args:
-        path: File or symbolic link to remove.
+        path: Файл или символическая ссылка для удаления.
 
     Raises:
-        OSError: If the path cannot ultimately be removed.
+        OSError: Если путь не удалось удалить.
     """
     if os.path.islink(path):
         os.remove(path)
@@ -265,21 +266,21 @@ def secure_delete(path):
             if info.st_nlink == 1:
                 file.write(os.urandom(info.st_size))
     except OSError:
-        pass  # если перезаписать не вышло — ниже просто удалим
+        pass  # если перезаписать не удалось, ниже просто удалим файл
     os.remove(path)
 
 
 def make_payload(path):
-    """Build the encrypted payload for a file or symbolic link.
+    """Собрать данные для шифрования файла или символической ссылки.
 
     Args:
-        path: Source file or symbolic link.
+        path: Исходный файл или символическая ссылка.
 
     Returns:
-        Dictionary containing file data and metadata, or a symlink target.
+        Словарь с содержимым и метаданными файла либо целью ссылки.
 
     Raises:
-        OSError: If the source cannot be inspected or read.
+        OSError: Если не удалось проверить или прочитать источник.
     """
     if os.path.islink(path):
         return {
@@ -299,16 +300,17 @@ def make_payload(path):
 
 
 def restore_payload(root, original_name, payload):
-    """Restore a file or symbolic link from its decrypted payload.
+    """Восстановить файл или символическую ссылку из расшифрованных данных.
 
     Args:
-        root: Destination directory.
-        original_name: Preferred name. A numbered suffix is used if occupied.
-        payload: Decoded file or symlink payload.
+        root: Папка назначения.
+        original_name: Исходное имя. Если оно занято, добавляется номер.
+        payload: Расшифрованные данные файла или ссылки.
 
     Raises:
-        OSError: If the entry cannot be created or its metadata restored.
-        KeyError: If required payload fields are missing.
+        OSError: Если не удалось создать элемент или восстановить его
+            метаданные.
+        KeyError: Если в данных отсутствуют обязательные поля.
     """
     stem, extension = os.path.splitext(original_name)
     for number in count():
@@ -326,15 +328,16 @@ def restore_payload(root, original_name, payload):
 
 
 def _restore_payload_at_path(root, target_path, payload):
-    """Write a restored entry to a specific unoccupied path.
+    """Записать восстановленный элемент по свободному пути.
 
     Args:
-        root: Directory used for staging.
-        target_path: Full destination path.
-        payload: Decoded file or symlink payload.
+        root: Папка для временного файла.
+        target_path: Полный путь назначения.
+        payload: Расшифрованные данные файла или ссылки.
 
     Raises:
-        OSError: If the entry cannot be created or its metadata restored.
+        OSError: Если не удалось создать элемент или восстановить его
+            метаданные.
     """
     if payload["type"] == "symlink":
         os.symlink(payload["target"], target_path)
@@ -350,7 +353,7 @@ def _restore_payload_at_path(root, target_path, payload):
         os.utime(staged_path, times)
         if os.name == "nt":
             os.chmod(staged_path, mode)
-            # Windows refuses to replace an existing target.
+            # Windows не заменяет уже существующий файл.
             os.rename(staged_path, target_path)
             return
         os.chmod(staged_path, mode)
@@ -363,7 +366,7 @@ def _restore_payload_at_path(root, target_path, payload):
                     errno.EPERM,
                     errno.ENOSYS}:
                 raise
-            # FAT/exFAT cannot publish a file with a hard link.
+            # FAT/exFAT не поддерживают создание жёстких ссылок.
             destination = open(target_path, "xb")
             try:
                 with destination:
@@ -376,13 +379,13 @@ def _restore_payload_at_path(root, target_path, payload):
 
 
 def _windows_hidden_or_system(path):
-    """Return whether a Windows path has hidden or system attributes.
+    """Проверить, имеет ли путь Windows атрибут hidden или system.
 
     Args:
-        path: Filesystem path to inspect.
+        path: Проверяемый путь в файловой системе.
 
     Returns:
-        True when the path has a hidden or system attribute.
+        True, если у пути есть атрибут hidden или system.
     """
     try:
         attributes = getattr(
@@ -395,15 +398,16 @@ def _windows_hidden_or_system(path):
 
 
 def is_hidden_entry(path, name, platform=None):
-    """Determine whether an entry should be excluded from processing.
+    """Определить, нужно ли исключить элемент из обработки.
 
     Args:
-        path: Full path to the filesystem entry.
-        name: Entry name.
-        platform: Optional platform identifier, defaulting to the host.
+        path: Полный путь к элементу файловой системы.
+        name: Имя элемента.
+        platform: Идентификатор платформы или текущая платформа по умолчанию.
 
     Returns:
-        True for dotfiles or Windows hidden/system entries.
+        True для скрытых файлов или элементов Windows с атрибутом
+        hidden/system.
     """
     if name.startswith("."):
         return True
@@ -413,16 +417,15 @@ def is_hidden_entry(path, name, platform=None):
 
 
 def visible_directory(path, name):
-    """Return whether a directory should be traversed.
+    """Проверить, нужно ли обходить папку.
 
     Args:
-        path: Full directory path.
-        name: Directory name.
+        path: Полный путь к папке.
+        name: Имя папки.
 
     Returns:
-        False for hidden entries, application bundles, Python caches,
-        and the source project's configuration, tests, docs and build
-        directories.
+        False для скрытых элементов, пакетов приложений, кэша Python,
+        настроек проекта, тестов, документации и папок сборки.
     """
     if name == "__pycache__":
         return False
@@ -432,29 +435,29 @@ def visible_directory(path, name):
 
 
 def raise_walk_error(error):
-    """Re-raise an error reported by ``os.walk``.
+    """Повторно выбросить ошибку, полученную от ``os.walk``.
 
     Args:
-        error: Filesystem error reported during directory traversal.
+        error: Ошибка файловой системы при обходе папок.
 
     Raises:
-        OSError: Always raises the supplied error.
+        OSError: Всегда выбрасывает переданную ошибку.
     """
     raise error
 
 
 def decode_directory_name(cipher, name):
-    """Decrypt and validate a directory name with the FlashLock suffix.
+    """Расшифровать и проверить имя папки с суффиксом FlashLock.
 
     Args:
-        cipher: Fernet cipher for the active key.
-        name: Encrypted directory entry name.
+        cipher: Шифр Fernet для текущего ключа.
+        name: Зашифрованное имя элемента папки.
 
     Returns:
-        Original directory name, or None for a foreign/invalid token.
+        Исходное имя папки либо None для чужого или неверного токена.
 
     Raises:
-        ValueError: If a valid token decodes to an unsafe path component.
+        ValueError: Если верный токен содержит небезопасный компонент пути.
     """
     if not name.endswith(DIRECTORY_SUFFIX):
         return None
@@ -471,18 +474,18 @@ def decode_directory_name(cipher, name):
 
 
 def encrypt_folder(folder, key):
-    """Encrypt visible files and directory names below a folder.
+    """Зашифровать видимые файлы и имена папок внутри указанной папки.
 
     Args:
-        folder: Root directory to process.
-        key: URL-safe Fernet key.
+        folder: Корневая папка для обработки.
+        key: Ключ Fernet в формате URL-safe.
 
     Returns:
-        Number of encrypted files.
+        Количество зашифрованных файлов.
 
     Raises:
-        OSError: If traversal or a filesystem operation fails.
-        ValueError: If an encrypted directory name is unsafe.
+        OSError: Если не удался обход или операция с файловой системой.
+        ValueError: Если зашифрованное имя папки небезопасно.
     """
     folder = resolve_working_directory(folder)
     cipher = Fernet(key)
@@ -525,15 +528,15 @@ def encrypt_folder(folder, key):
 
 
 def _check_unrecognized_file(path, cipher):
-    """Stop if a file still has a valid token but lost its original name.
+    """Остановить операцию, если у файла с токеном потеряно исходное имя.
 
     Args:
-        path: Candidate file in the working tree.
-        cipher: Fernet instance for the verified password.
+        path: Проверяемый файл в рабочей папке.
+        cipher: Экземпляр Fernet для проверенного пароля.
 
     Raises:
-        FlashLockError: If restoring the encrypted filename is required.
-        OSError: If the file cannot be inspected.
+        FlashLockError: Если нужно восстановить зашифрованное имя файла.
+        OSError: Если не удалось проверить файл.
     """
     if not stat.S_ISREG(os.lstat(path).st_mode):
         return
@@ -552,18 +555,18 @@ def _check_unrecognized_file(path, cipher):
 
 
 def decrypt_folder(folder, key):
-    """Decrypt FlashLock files and restore encrypted directory names.
+    """Расшифровать файлы FlashLock и восстановить имена папок.
 
     Args:
-        folder: Root directory to process.
-        key: URL-safe Fernet key.
+        folder: Корневая папка для обработки.
+        key: Ключ Fernet в формате URL-safe.
 
     Returns:
-        Number of restored files.
+        Количество восстановленных файлов.
 
     Raises:
-        OSError: If traversal or a filesystem operation fails.
-        ValueError: If encrypted data is corrupt or unsupported.
+        OSError: Если не удался обход или операция с файловой системой.
+        ValueError: Если данные повреждены или имеют неподдерживаемый формат.
     """
     folder = resolve_working_directory(folder)
     cipher = Fernet(key)
@@ -614,17 +617,17 @@ def decrypt_folder(folder, key):
 
 
 def encrypt(password):
-    """Encrypt files in the application directory with a password.
+    """Зашифровать файлы в папке приложения с помощью пароля.
 
     Args:
-        password: Password used to derive the encryption key.
+        password: Пароль для получения ключа шифрования.
 
     Returns:
-        Pair of True and a user-facing success message.
+        Пара из признака успеха и сообщения для пользователя.
 
     Raises:
-        FlashLockError: If password or data validation fails.
-        OSError: If a filesystem operation fails.
+        FlashLockError: Если пароль неверен или данные не прошли проверку.
+        OSError: Если операция с файловой системой завершилась ошибкой.
     """
     folder = app_dir()
     salt = get_salt(folder)
@@ -641,17 +644,17 @@ def encrypt(password):
 
 
 def decrypt(password):
-    """Decrypt files in the application directory with a password.
+    """Расшифровать файлы в папке приложения с помощью пароля.
 
     Args:
-        password: Password used to derive the decryption key.
+        password: Пароль для получения ключа расшифрования.
 
     Returns:
-        Pair of True and a user-facing success message.
+        Пара из признака успеха и сообщения для пользователя.
 
     Raises:
-        FlashLockError: If password or data validation fails.
-        OSError: If a filesystem operation fails.
+        FlashLockError: Если пароль неверен или данные не прошли проверку.
+        OSError: Если операция с файловой системой завершилась ошибкой.
     """
     folder = app_dir()
     salt_path = os.path.join(folder, SALT_FILE)
@@ -673,16 +676,16 @@ def decrypt(password):
 
 
 def has_encrypted_files(key=None):
-    """Check whether encrypted files or directories are present.
+    """Проверить, есть ли зашифрованные файлы или папки.
 
     Args:
-        key: Optional Fernet key used to ignore unrelated ``.enc`` files.
+        key: Необязательный ключ Fernet для пропуска чужих файлов ``.enc``.
 
     Returns:
-        True if encrypted entries are found.
+        True, если найдены зашифрованные элементы.
 
     Raises:
-        OSError: If directory traversal fails.
+        OSError: Если не удался обход папок.
     """
     folder = app_dir()
     if key is not None:
@@ -699,17 +702,17 @@ def has_encrypted_files(key=None):
 
 
 def _has_files_encrypted_with_key(folder, key):
-    """Check for encrypted entries created with a specific key.
+    """Найти зашифрованные элементы, созданные указанным ключом.
 
     Args:
-        folder: Directory tree to inspect.
-        key: URL-safe Fernet key.
+        folder: Дерево папок для проверки.
+        key: Ключ Fernet в формате URL-safe.
 
     Returns:
-        True if at least one entry decrypts as a FlashLock name.
+        True, если расшифровалось хотя бы одно имя FlashLock.
 
     Raises:
-        OSError: If directory traversal fails.
+        OSError: Если не удался обход папок.
     """
     cipher = Fernet(key)
     for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
@@ -734,18 +737,18 @@ def _has_files_encrypted_with_key(folder, key):
 
 
 def change_password(current_password, new_password):
-    """Change the password marker after all FlashLock data is decrypted.
+    """Изменить маркер пароля после расшифрования всех данных FlashLock.
 
     Args:
-        current_password: Existing password.
-        new_password: Replacement password, at least eight characters long.
+        current_password: Текущий пароль.
+        new_password: Новый пароль длиной не менее восьми символов.
 
     Returns:
-        Pair of True and a user-facing success message.
+        Пара из признака успеха и сообщения для пользователя.
 
     Raises:
-        FlashLockError: If password or data validation fails.
-        OSError: If a filesystem operation fails.
+        FlashLockError: Если пароль неверен или данные не прошли проверку.
+        OSError: Если операция с файловой системой завершилась ошибкой.
     """
     folder = app_dir()
     temporary_path = None
@@ -792,17 +795,17 @@ def change_password(current_password, new_password):
 
 
 def reset_password(current_password):
-    """Remove password metadata after verifying the current password.
+    """Удалить данные пароля после проверки текущего пароля.
 
     Args:
-        current_password: Password used to verify ownership of the marker.
+        current_password: Пароль для проверки маркера.
 
     Returns:
-        Pair of True and a user-facing success message.
+        Пара из признака успеха и сообщения для пользователя.
 
     Raises:
-        FlashLockError: If password or data validation fails.
-        OSError: If a filesystem operation fails.
+        FlashLockError: Если пароль неверен или данные не прошли проверку.
+        OSError: Если операция с файловой системой завершилась ошибкой.
     """
     folder = app_dir()
     salt_path = os.path.join(folder, SALT_FILE)
