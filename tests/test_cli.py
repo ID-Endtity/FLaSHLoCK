@@ -37,6 +37,30 @@ def test_open_frontend_runs_mainloop(monkeypatch):
     root.mainloop.assert_called_once_with()
 
 
+@pytest.mark.parametrize("cancel", [True, False])
+def test_finder_launch_uses_selected_folder(monkeypatch, tmp_path, cancel):
+    root = Mock()
+    dialog = Mock()
+    dialog.askdirectory.return_value = "" if cancel else str(tmp_path)
+    app = Mock()
+    tk = SimpleNamespace(Tk=lambda: root, filedialog=dialog)
+    monkeypatch.setitem(sys.modules, "tkinter", tk)
+    monkeypatch.setitem(sys.modules, "flashlock_frontend", SimpleNamespace(App=app))
+    default = cli.backend.app_dir()
+    active = []
+    root.mainloop.side_effect = lambda: active.append(cli.backend.app_dir())
+
+    assert cli.open_frontend(choose_directory=True) == 0
+    assert cli.backend.app_dir() == default
+    if cancel:
+        root.destroy.assert_called_once_with()
+        app.assert_not_called()
+        assert active == []
+    else:
+        app.assert_called_once_with(root)
+        assert active == [str(tmp_path.resolve())]
+
+
 def test_open_frontend_reports_import_error(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "tkinter", None)
     assert cli.open_frontend() == 1

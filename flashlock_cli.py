@@ -8,8 +8,11 @@ import flashlock_backend as backend
 from flashlock_backend import FlashLockError
 
 
-def open_frontend():
+def open_frontend(*, choose_directory=False):
     """Launch the Tkinter interface and report startup failures.
+
+    Args:
+        choose_directory: Ask for the data folder when opened from Finder.
 
     Returns:
         Process-style status code: zero on success, one on failure.
@@ -24,8 +27,21 @@ def open_frontend():
         return 1
     try:
         root = tk.Tk()
-        App(root)
-        root.mainloop()
+        if choose_directory:
+            from tkinter import filedialog
+
+            root.withdraw()
+            directory = filedialog.askdirectory(
+                parent=root, title="Choose a folder for FlashLock", mustexist=True)
+            if not directory:
+                root.destroy()
+                return 0
+            root.deiconify()
+        else:
+            directory = None
+        with backend.use_working_directory(directory):
+            App(root)
+            root.mainloop()
     except Exception as error:
         print(f"Could not run the graphical interface: {error}",
               file=sys.stderr)
@@ -214,4 +230,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if (sys.platform == "darwin" and getattr(sys, "frozen", False)
+            and not sys.argv[1:] and not (sys.stdin and sys.stdin.isatty())):
+        raise SystemExit(open_frontend(choose_directory=True))
     raise SystemExit(main())

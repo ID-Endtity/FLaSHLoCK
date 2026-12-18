@@ -1,6 +1,6 @@
 """Tests for flashlock_backend.py.
 
-Run with:  pytest test_backend.py -v
+Run with:  pytest tests/test_backend.py -v
 """
 
 import importlib.util
@@ -11,10 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-BACKEND_PATH = os.path.join(
-    os.path.dirname(
-        os.path.abspath(__file__)),
-    "flashlock_backend.py")
+BACKEND_PATH = Path(__file__).resolve().parents[1] / "flashlock_backend.py"
 
 
 def _load_backend():
@@ -464,31 +461,71 @@ def test_visible_directory_excludes_app_bundles():
 def test_encrypt_keeps_project_files_and_encrypts_sample_data(d, monkeypatch):
     root = Path(d)
     monkeypatch.setattr(backend, "__file__", str(root / "flashlock_backend.py"))
-    protected = ("test_frontend.py", "docs/index.html",
-                 "__pycache__/flashlock_backend.pyc")
+    protected = (
+        "flashlock_backend.py", "requirements.txt", "tests/test_frontend.py",
+        "config/build.sh", "config/windows_round_trip.py", "docs/index.html",
+        ".github/workflows/check.yml", "dist/FlashLock.zip",
+        "__pycache__/flashlock_backend.pyc",
+    )
     for name in protected:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("project file", encoding="utf-8")
     sample = root / "test_sample.txt"
     sample.write_text("sample text", encoding="utf-8")
-    python_source = Path(BACKEND_PATH).with_name("test_sample.py").read_bytes()
+    python_source = b"from math import sqrt\nprint(sqrt(16))\n"
     python_sample = root / "test_sample.py"
     python_sample.write_bytes(python_source)
-    user_docs = root / "personal" / "docs"
-    user_docs.mkdir(parents=True)
-    (user_docs / "notes.txt").write_text("private notes", encoding="utf-8")
+    user_dirs = [root / "personal" / name for name in ("config", "docs", "tests")]
+    for folder in user_dirs:
+        folder.mkdir(parents=True)
+        (folder / "notes.txt").write_bytes(b"private notes")
 
     assert backend.encrypt("password123")[0]
     assert all((root / name).read_text(encoding="utf-8") == "project file"
                for name in protected)
     assert not sample.exists()
     assert not python_sample.exists()
-    assert len(list(root.rglob("*.dir.enc"))) == 2
+    assert len(list(root.rglob("*.dir.enc"))) == len(user_dirs) + 1
     assert backend.decrypt("password123")[0]
     assert sample.read_text(encoding="utf-8") == "sample text"
     assert python_sample.read_bytes() == python_source
-    assert (user_docs / "notes.txt").read_text(encoding="utf-8") == "private notes"
+    for folder in user_dirs:
+        assert (folder / "notes.txt").read_bytes() == b"private notes"
+
+
+def test_working_directory_refuses_project_configuration(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    config = source / "config" / "nested"
+    config.mkdir(parents=True)
+    monkeypatch.setattr(backend, "__file__", str(source / "flashlock_backend.py"))
+    with pytest.raises(PermissionError, match="Protected FlashLock project directory"):
+        with backend.use_working_directory(config):
+            pytest.fail("A protected folder was selected")
+    user_config = tmp_path / "config"
+    user_config.mkdir()
+    with backend.use_working_directory(user_config):
+        assert backend.app_dir() == str(user_config.resolve())
+
+
+def test_packaged_app_protects_runtime_and_checkout(tmp_path, monkeypatch):
+    runtime = tmp_path / "install" / "_internal"
+    runtime.mkdir(parents=True)
+    monkeypatch.setattr(backend.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(backend, "__file__", str(runtime / "flashlock_backend.py"))
+    assert not backend.visible_directory(runtime, runtime.name)
+    with pytest.raises(PermissionError):
+        backend.resolve_working_directory(runtime)
+
+    checkout = tmp_path / "checkout"
+    config = checkout / "config"
+    config.mkdir(parents=True)
+    for module in backend.SOURCE_MODULES:
+        (checkout / module).touch()
+    assert not backend.visible_directory(config, config.name)
+    with pytest.raises(PermissionError):
+        backend.resolve_working_directory(config)
+    assert backend.visible_directory(tmp_path / "_internal", "_internal")
 
 
 def test_raise_walk_error_raises_original_error():

@@ -16,8 +16,11 @@ build/
 /FlashLock.app/
 /FlashLock.exe
 /FlashLock.zip
+/FlashLock-macOS-*.zip
+/FlashLock-[0-9]*-macOS-*.zip
 
-# Local demo created by the README walkthrough
+# Manual samples and local README walkthrough
+/.local/
 /flashlock-demo/
 
 # FlashLock runtime state

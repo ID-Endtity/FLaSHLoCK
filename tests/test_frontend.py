@@ -1,6 +1,6 @@
 """Тесты поведения всех функций flashlock_frontend без окон и шифрования.
 
-Запуск: python -m pytest test_frontend.py -v
+Запуск: python -m pytest tests/test_frontend.py -v
 Tkinter и backend заменяются тестовыми объектами. Пользовательские файлы
 не читаются и не изменяются. Вложенные обработчики вызываются через кнопки.
 """

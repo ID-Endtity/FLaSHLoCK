@@ -100,7 +100,7 @@ resolve_working_directory(directory)
         Absolute path to the selected directory.
 
     Raises:
-        OSError: If the directory is missing or inaccessible.
+        OSError: If the directory is missing, inaccessible or reserved by the project.
         RuntimeError: If the home directory cannot be resolved.
 
 
@@ -302,7 +302,7 @@ visible_directory(path, name)
 
     Returns:
         False for hidden entries, application bundles, Python caches,
-        and the documentation shipped with the source project.
+        and the source project&#x27;s configuration, tests, docs and build directories.
 
 
 Python Library Documentation: function raise_walk_error in module flashlock_backend
@@ -465,12 +465,14 @@ reset_password(current_password)
 
 Python Library Documentation: function open_frontend in module flashlock_cli
 
-open_frontend()
+open_frontend(*, choose_directory=False)
     Launch the Tkinter interface and report startup failures.
+
+    Args:
+        choose_directory: Ask for the data folder when opened from Finder.
 
     Returns:
         Process-style status code: zero on success, one on failure.
-
 
 Python Library Documentation: function interactive_menu in module flashlock_cli
 

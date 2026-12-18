@@ -1,17 +1,18 @@
 # FlashLock test matrix
 
-The macOS run on Python 3.14.7 passed 172 pytest cases, including parameterized cases. The breakdown was 58 backend, 11 password-change, 48 CLI and 55 frontend cases. Run `python -m pytest -q` from the source directory to repeat it. To run one row, use the test file and name, for example `python -m pytest -v test_backend.py::test_wrong_password_rejected`.
+The macOS run on Python 3.14.7 passed 176 pytest cases, including parameterized cases. The breakdown was 60 backend, 11 password-change, 50 CLI and 55 frontend cases. Run `python -m pytest -q` from the source directory to repeat it. To run one row, use the test file and name, for example `python -m pytest -v tests/test_backend.py::test_wrong_password_rejected`.
 
 Each row names example tests and the result they check. “Via” identifies a helper exercised through its caller. An alternate result such as hiding a password is a normal branch. Rows without a separate failure contract say so explicitly.
 
 ## Backend
 
-The tests are in [test_backend.py](../test_backend.py), [test_password_change.py](../test_password_change.py) and, for directory selection, [test_cli.py](../test_cli.py).
+The tests are in [test_backend.py](../tests/test_backend.py), [test_password_change.py](../tests/test_password_change.py) and, for directory selection, [test_cli.py](../tests/test_cli.py).
 
 | Function | Expected behavior | Failure, boundary or alternate behavior |
 |---|---|---|
 | `app_dir` | `test_app_dir_points_to_module_directory` checks the source directory. | `test_app_dir_frozen_macos` and `test_app_dir_frozen_windows` check packaged path layouts with simulated executable paths. |
-| `resolve_working_directory` | Via CLI, `test_directory_option_keeps_files_and_metadata_in_selected_folder` uses a relative path containing a space. | Via CLI, `test_directory_option_rejects_unusable_path` checks a missing path and a regular file. |
+| `_is_protected_directory` | Via traversal and path selection, `test_packaged_app_protects_runtime_and_checkout` checks the bundled runtime and a separate source checkout. | The same test allows a user folder named `_internal`. |
+| `resolve_working_directory` | Via CLI, `test_directory_option_keeps_files_and_metadata_in_selected_folder` uses a relative path containing a space. | Via CLI, `test_directory_option_rejects_unusable_path` checks a missing path and a regular file. `test_working_directory_refuses_project_configuration` checks project-directory protection. |
 | `use_working_directory` | `test_directory_option_keeps_files_and_metadata_in_selected_folder` verifies that the default is restored after each operation. | `test_working_directory_restored_after_exception` checks restoration of both nested and outer contexts. |
 | `get_salt` | `test_get_salt_creates_and_reuses` checks that the salt persists. | `test_get_salt_reports_missing_parent` expects a filesystem exception. |
 | `derive_key` | `test_derive_key_deterministic` repeats the derivation. | `test_derive_key_differs_by_password` and `test_derive_key_differs_by_salt` vary one input at a time. |
@@ -40,11 +41,11 @@ The tests are in [test_backend.py](../test_backend.py), [test_password_change.py
 
 ## Command-line interface
 
-The tests are in [test_cli.py](../test_cli.py). The round-trip and selected-directory tests use the real backend in a temporary directory.
+The tests are in [test_cli.py](../tests/test_cli.py). The round-trip and selected-directory tests use the real backend in a temporary directory.
 
 | Function | Expected behavior | Failure, boundary or alternate behavior |
 |---|---|---|
-| `open_frontend` | `test_open_frontend_runs_mainloop` checks window creation and entry into the event loop using a stand-in. | `test_open_frontend_reports_import_error` and `test_open_frontend_reports_window_startup_error` check the diagnostic and exit code. |
+| `open_frontend` | `test_open_frontend_runs_mainloop` checks window creation and entry into the event loop using a stand-in. `test_finder_launch_uses_selected_folder` checks the selected folder and cancellation. | `test_open_frontend_reports_import_error` and `test_open_frontend_reports_window_startup_error` check the diagnostic and exit code. |
 | `interactive_menu` | `test_interactive_menu_routes_commands` checks all five CLI choices and exit. `test_interactive_menu_opens_frontend` checks the GUI choice. | The routing test also checks an unknown choice and a failed operation. `test_interactive_menu_exits_on_interrupt` covers EOF and Ctrl+C. |
 | `password` | `test_password_returns_input` checks the value read with getpass. | `test_password_cancelled` checks cancellation and exit code 130. |
 | `run` | `test_run_calls_backend` checks the success message and exit code 0. | The same test checks domain errors. `test_run_reports_backend_filesystem_error` checks stderr and exit code 1. |
@@ -54,7 +55,7 @@ The tests are in [test_cli.py](../test_cli.py). The round-trip and selected-dire
 
 ## Graphical interface
 
-The tests in [test_frontend.py](../test_frontend.py) drive callbacks with stand-ins for Tk widgets, dialogs and the backend. A separate Windows run on Python 3.10 opened a native Tk window from source and verified a binary file round trip with the packaged CLI. Keyboard focus and interactive desktop use still require a manual check. [Windows compatibility run](https://github.com/ID-Endtity/FLaSHLoCK/actions/runs/50328889684)
+The tests in [test_frontend.py](../tests/test_frontend.py) drive callbacks with stand-ins for Tk widgets, dialogs and the backend. A separate Windows run on Python 3.10 opened a native Tk window from source and verified a binary file round trip with the packaged CLI. Keyboard focus and interactive desktop use still require a manual check. [Windows compatibility run](https://github.com/ID-Endtity/FLaSHLoCK/actions/runs/50328889684)
 
 | Function | Expected behavior | Failure, boundary or alternate behavior |
 |---|---|---|

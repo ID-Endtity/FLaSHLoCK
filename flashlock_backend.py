@@ -28,17 +28,19 @@ MARKER_MSG = b"flashlock-v1"
 # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 ITERATIONS = 200_000
 _working_directory = ContextVar("working_directory", default=None)
+SOURCE_MODULES = ("flashlock_cli.py", "flashlock_frontend.py", "flashlock_backend.py")
 
 PROTECTED_NAMES = {
     SALT_FILE,
     MARKER_FILE,
     "flashlock", "flashlock.exe", "FlashLock", "FlashLock.exe",
-    "flashlock.py", "flashlock_cli.py", "flashlock_frontend.py",
-    "flashlock_backend.py", "frontend.py", "backend.py",
-    "README.md", "requirements.txt", "build.sh",
-    "test_backend.py", "test_password_change.py", "test_cli.py",
-    "test_frontend.py",
+    *SOURCE_MODULES, "flashlock.py", "frontend.py", "backend.py",
+    "README.md", "requirements.txt",
     "FlashLock.app",
+}
+PROTECTED_PROJECT_DIRS = {
+    ".git", ".github", ".venv", "build", "config", "dist", "docs", "htmlcov",
+    "tests", "venv",
 }
 
 
@@ -64,6 +66,24 @@ def app_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def _is_protected_directory(path):
+    """Identify a project support folder or the bundled Windows runtime.
+
+    Args:
+        path: Directory to check.
+
+    Returns:
+        True if the directory contains protected application or project files.
+    """
+    if path.name == "_internal" and getattr(sys, "frozen", False):
+        return path.resolve() == Path(__file__).resolve().parent
+    if path.name not in PROTECTED_PROJECT_DIRS:
+        return False
+    parent = path.parent.resolve()
+    return (parent == Path(__file__).resolve().parent
+            or all((parent / module).is_file() for module in SOURCE_MODULES))
+
+
 def resolve_working_directory(directory):
     """Resolve a user-supplied path to an existing directory.
 
@@ -74,13 +94,15 @@ def resolve_working_directory(directory):
         Absolute path to the selected directory.
 
     Raises:
-        OSError: If the directory is missing or inaccessible.
+        OSError: If the directory is missing, inaccessible or reserved by the project.
         RuntimeError: If the home directory cannot be resolved.
     """
     path = Path(directory).expanduser().resolve(strict=True)
     if not stat.S_ISDIR(path.stat().st_mode):
         raise NotADirectoryError(errno.ENOTDIR, os.strerror(errno.ENOTDIR),
                                  str(path))
+    if any(_is_protected_directory(p) for p in (path, *path.parents)):
+        raise PermissionError(f"Protected FlashLock project directory: {path}")
     return str(path)
 
 
@@ -390,14 +412,12 @@ def visible_directory(path, name):
 
     Returns:
         False for hidden entries, application bundles, Python caches,
-        and the documentation shipped with the source project.
+        and the source project's configuration, tests, docs and build directories.
     """
     if name == "__pycache__":
         return False
-    if name == "docs":
-        source_docs = Path(__file__).resolve().with_name("docs")
-        if Path(path).resolve() == source_docs:
-            return False
+    if _is_protected_directory(Path(path)):
+        return False
     return not is_hidden_entry(path, name) and not name.endswith(".app")
 
 
@@ -454,6 +474,7 @@ def encrypt_folder(folder, key):
         OSError: If traversal or a filesystem operation fails.
         ValueError: If an encrypted directory name is unsafe.
     """
+    folder = resolve_working_directory(folder)
     cipher = Fernet(key)
     count = 0  # сколько файлов зашифровано
     for root, dirs, files in os.walk(folder, onerror=raise_walk_error):
@@ -506,6 +527,7 @@ def decrypt_folder(folder, key):
         OSError: If traversal or a filesystem operation fails.
         ValueError: If encrypted data is corrupt or unsupported.
     """
+    folder = resolve_working_directory(folder)
     cipher = Fernet(key)
     count = 0  # сколько файлов расшифровано
     for root, dirs, files in os.walk(folder, onerror=raise_walk_error):

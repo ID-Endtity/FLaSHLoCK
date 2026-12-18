@@ -7,6 +7,19 @@ The packaged console app includes Python. Running from source requires Python
 This is an educational project for understanding how file encryption works from
 the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraCrypt.
 
+## FlashLock 2.1.0 for Mac with Apple silicon
+
+`FlashLock-2.1.0-macOS-arm64.zip` runs on Macs with an Apple M-series chip.
+Unzip it, open **FlashLock.app**, and choose the folder you want to encrypt or
+decrypt. Python is included. To check your Mac, open **Apple menu → About This
+Mac** and look for **Apple M…** under **Chip**.
+
+| Your device | Which build to use |
+|---|---|
+| Mac with Apple silicon (M-series) | Use the `macOS-arm64.zip` release above. Tested on macOS 27.2.1. |
+| Mac with an Intel processor | Requires a separate macOS `x86_64` build. This release contains only the Apple silicon app. |
+| Windows 11 PC | Requires the separate Windows `.exe`. See the [Windows build instructions](#windows). |
+
 ## Features
 
 - **Encrypt / Decrypt** — Encrypt processes eligible files in the working
@@ -78,6 +91,15 @@ directory; the password lives only in your head. No password = no data, forever.
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+Build scripts are in [config/](config/), automated tests in
+[tests/](tests/), and the API reference and user-guide images in [docs/](docs/).
+Project dependencies are listed in the root `requirements.txt`.
+
+When running from source, FlashLock skips its own configuration, tests,
+documentation and build output. Folders named `config`, `tests` or `docs` in
+a separate data directory can still be encrypted. For manual experiments,
+use `-d PATH` with a dedicated folder.
 
 ## Run from source
 
@@ -185,24 +207,41 @@ generated it from the Google-style docstrings in the backend, CLI, and GUI.
 
 ## Build a standalone app (optional)
 
-Run these commands from the source directory on the target operating system.
-Keep the executable and its supporting files together when copying the build.
+### macOS
+
+Extract the Mac release ZIP in Finder and double-click **FlashLock.app**. Choose the
+folder containing the files you want to process. The main window shows that folder.
+The ZIP contains the Python runtime and Tk. Keep the ZIP intact when transporting
+the release on a FAT or exFAT drive, then extract the app on the Mac.
+The local build is ad-hoc signed and has not been notarized by Apple.
+
+To build it from source on a Mac, install the project dependencies and PyInstaller
+in the same environment, then run the build script:
 
 ```bash
-python -m pip install pyinstaller
-python -m PyInstaller --name FlashLock flashlock_cli.py
+python -m pip install -r requirements.txt pyinstaller
+./config/build.sh
 ```
 
-On macOS, launch the console executable from Terminal. Select an existing
-directory explicitly because the default packaged path assumes a Finder app bundle.
+The build produces `dist/FlashLock.app` and an architecture-specific ZIP.
+On Apple Silicon the archive is `dist/FlashLock-macOS-arm64.zip`. You can also
+run CLI commands using the same app:
 
 ```bash
 mkdir -p flashlock-demo
-./dist/FlashLock/FlashLock status -d ./flashlock-demo
+./dist/FlashLock.app/Contents/MacOS/FlashLock status -d ./flashlock-demo
 ```
 
-On Windows, run `.\dist\FlashLock\FlashLock.exe status` in PowerShell.
-Use `-d PATH` to select an existing data directory.
+### Windows
+
+Build from the source directory on Windows, then keep the executable and its
+supporting files together:
+
+```powershell
+python -m pip install -r requirements.txt pyinstaller
+python -m PyInstaller --name FlashLock flashlock_cli.py
+.\dist\FlashLock\FlashLock.exe status
+```
 
 ## Security notes
 
@@ -217,5 +256,5 @@ POSIX permission bits, symbolic links, or the POSIX hard-link fallback. Run the
 same two suites as Windows CI with:
 
 ```bash
-python -m pytest -v test_cli.py test_frontend.py
+python -m pytest -v tests/test_cli.py tests/test_frontend.py
 ```
