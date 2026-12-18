@@ -117,22 +117,29 @@ for that directory. The GUI uses the same directory if opened from that menu.
 
 ### Example session
 
-Create a separate folder with one sample file, then encrypt it and restore it
-with the same password. The following transcript omits the password prompts
-and shortens the displayed absolute path.
+Start in the source folder. These macOS shell commands create a fresh demo
+directory, write one note, and open the menu for that directory.
 
-```text
-$ mkdir -p flashlock-demo
-$ printf 'Sample note\n' > flashlock-demo/notes.txt
-$ python flashlock_cli.py encrypt -d flashlock-demo
-Encrypted files: 1
-$ python flashlock_cli.py status -d flashlock-demo
-Directory: …/flashlock-demo
-Password set: yes
-Encrypted files present: yes
-$ python flashlock_cli.py decrypt -d flashlock-demo
-Decrypted files: 1
+```bash
+mkdir flashlock-demo && printf 'Sample note\n' > flashlock-demo/notes.txt
+python flashlock_cli.py -d flashlock-demo
 ```
+
+**1. Check the directory.** The menu shows which folder FlashLock will use.
+Enter `0` to return to the shell for the commands below.
+
+![FlashLock terminal menu with the demo folder and actions 0 through 6](docs/screenshots/menu.png)
+
+**2. Encrypt the note.** Run `python flashlock_cli.py encrypt -d flashlock-demo`
+and enter the same new password twice. Run `python flashlock_cli.py status -d flashlock-demo`
+to check that the folder contains encrypted files.
+
+![First-time password prompts, one encrypted file, and status reporting encrypted files present](docs/screenshots/encrypt.png)
+
+**3. Restore and read it.** Run `python flashlock_cli.py decrypt -d flashlock-demo`
+with the same password. Use `cat flashlock-demo/notes.txt` to read the restored note.
+
+![Decryption restores one file and cat displays the original text, Sample note](docs/screenshots/decrypt.png)
 
 Passwords are entered through a hidden prompt and are not placed in shell
 history. On first encryption, the CLI asks for a new password and confirmation.
