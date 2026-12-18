@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from itertools import count
 from pathlib import Path
+from typing import Optional
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -27,7 +28,8 @@ DIRECTORY_SUFFIX = ".dir.enc"
 MARKER_MSG = b"flashlock-v1"
 # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 ITERATIONS = 200_000
-_working_directory = ContextVar("working_directory", default=None)
+_working_directory: ContextVar[Optional[str]] = ContextVar(
+    "working_directory", default=None)
 SOURCE_MODULES = (
     "flashlock_cli.py", "flashlock_frontend.py", "flashlock_backend.py",
 )
@@ -383,7 +385,8 @@ def _windows_hidden_or_system(path):
         True when the path has a hidden or system attribute.
     """
     try:
-        attributes = os.stat(path, follow_symlinks=False).st_file_attributes
+        attributes = getattr(
+            os.stat(path, follow_symlinks=False), "st_file_attributes", 0)
     except (AttributeError, OSError):
         return False
     hidden = getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0x2)
