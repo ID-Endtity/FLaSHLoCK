@@ -7,6 +7,7 @@ import importlib.util
 import os
 import stat
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -608,3 +609,50 @@ def test_reset_rejects_wrong_password_and_preserves_metadata(d):
     with pytest.raises(backend.FlashLockError, match="Wrong current password"):
         backend.reset_password("wrong-password")
     assert {name: Path(d, name).read_bytes() for name in before} == before
+
+
+def test_working_directory_restored_after_exception(tmp_path):
+    default = backend.app_dir()
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    with backend.use_working_directory(tmp_path):
+        with pytest.raises(OSError, match="interrupted"):
+            with backend.use_working_directory(nested):
+                assert backend.app_dir() == str(nested.resolve())
+                raise OSError("interrupted")
+        assert backend.app_dir() == str(tmp_path.resolve())
+    assert backend.app_dir() == default
+
+
+def test_get_salt_reports_missing_parent(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        backend.get_salt(tmp_path / "missing")
+
+
+def test_write_marker_reports_missing_parent(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        backend.write_marker(tmp_path / "missing", b"k" * 32)
+
+
+def test_secure_delete_reports_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        backend.secure_delete(tmp_path / "missing")
+
+
+def test_make_payload_reports_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        backend.make_payload(tmp_path / "missing")
+
+
+@pytest.mark.parametrize("attributes, expected", [
+    (0, False), (0x2, True), (0x4, True),
+])
+def test_windows_attribute_filter(monkeypatch, attributes, expected):
+    def fake_stat(path, *, follow_symlinks):
+        assert path == "entry" and follow_symlinks is False
+        return SimpleNamespace(st_file_attributes=attributes)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(backend.os, "stat", fake_stat)
+        result = backend._windows_hidden_or_system("entry")
+    assert result is expected

@@ -48,7 +48,7 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | Metadata restoration | ✅ Implemented | Regular-file permissions and timestamps, plus symbolic links, are restored. |
 | Secure deletion | ⚠️ Best effort | The original is overwritten before removal; SSD/USB wear-leveling prevents a guarantee. |
 | Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
-| Automated tests | ✅ Present | Pytest covers backend behavior, password changes, and the CLI. Run the command below for the current pass count. |
+| Automated tests | ✅ Present | Pytest covers the backend, password changes, CLI commands, and GUI callbacks. See the [function-by-function test matrix](docs/test-matrix.md). |
 | Windows executable | ⚠️ Unverified | README documents a PyInstaller command, but no Windows build or runtime test is included here. |
 | Folder-name encryption | ✅ Implemented | Visible subfolder names are encrypted. The directory structure stays visible. |
 | CLI | ✅ Implemented | See the command-line section below. |
