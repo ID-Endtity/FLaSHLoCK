@@ -34,7 +34,8 @@ def test_change_then_encrypt_and_decrypt(folder):
     assert not accepts(folder, "old-password")
     assert (folder / backend.SALT_FILE).read_bytes() == salt
     assert data.read_bytes() == b"local test data"
-    assert not backend.encrypt("old-password")[0]
+    with pytest.raises(backend.FlashLockError, match="Wrong password"):
+        backend.encrypt("old-password")
     assert backend.encrypt("new-password")[0]
     assert backend.decrypt("new-password")[0]
     assert data.read_bytes() == b"local test data"
@@ -49,7 +50,8 @@ def test_change_then_encrypt_and_decrypt(folder):
 def test_rejected_change_preserves_metadata(folder, old, new):
     """Verify rejected change preserves metadata."""
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    assert not backend.change_password(old, new)[0]
+    with pytest.raises(backend.FlashLockError):
+        backend.change_password(old, new)
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
     assert accepts(folder, "old-password")
 
@@ -59,7 +61,8 @@ def test_encrypted_files_block_change(folder):
     (folder / "example.txt").write_bytes(b"test")
     assert backend.encrypt("old-password")[0]
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    assert not backend.change_password("old-password", "new-password")[0]
+    with pytest.raises(backend.FlashLockError, match="Decrypt your files first"):
+        backend.change_password("old-password", "new-password")
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
     assert backend.decrypt("old-password")[0]
 
@@ -78,7 +81,8 @@ def test_missing_metadata_is_not_recreated(folder, missing):
     """Verify missing metadata is not recreated."""
     (folder / missing).unlink()
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    assert not backend.change_password("old-password", "new-password")[0]
+    with pytest.raises(backend.FlashLockError, match="metadata is missing"):
+        backend.change_password("old-password", "new-password")
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
 
 
@@ -88,7 +92,8 @@ def test_replace_failure_preserves_old_password(folder, monkeypatch):
         """Provide test setup or a reusable test helper."""
         raise OSError("simulated write failure")
     monkeypatch.setattr(backend.os, "replace", fail)
-    assert not backend.change_password("old-password", "new-password")[0]
+    with pytest.raises(OSError, match="simulated write failure"):
+        backend.change_password("old-password", "new-password")
     assert accepts(folder, "old-password")
     assert not list(folder.glob(".flashlock_change_*"))
 

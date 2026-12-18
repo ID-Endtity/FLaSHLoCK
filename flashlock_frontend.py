@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import Checkbutton, messagebox, simpledialog
 
 import flashlock_backend
+from flashlock_backend import FlashLockError
 
 
 class App:
@@ -150,9 +151,10 @@ class App:
         """
         try:
             if not flashlock_backend.has_marker():
-                messagebox.showerror(
-                    "Error", "No password set yet. Click Encrypt first.")
-                return
+                raise FlashLockError("No password set yet. Click Encrypt first.")
+        except FlashLockError as error:
+            messagebox.showerror("Error", str(error))
+            return
         except OSError as error:
             messagebox.showerror("Error", f"File operation failed: {error}")
             return
@@ -202,16 +204,19 @@ class App:
             messagebox.showwarning(
                 "Weak password",
                 "Use at least 8 characters.")
-        elif pwd1 == pwd2:
+            return
+        try:
+            if pwd1 != pwd2:
+                raise FlashLockError("Passwords don't match.")
             self.win_set_pwd.destroy()
-            try:
-                ok, message = flashlock_backend.encrypt(pwd1)
-            except OSError as error:
-                self.show_result(False, f"File operation failed: {error}")
-                return
-            self.show_result(ok, message)
-        else:
-            messagebox.showerror("Error", "Passwords don't match.")
+            ok, message = flashlock_backend.encrypt(pwd1)
+        except FlashLockError as error:
+            self.show_result(False, str(error))
+            return
+        except OSError as error:
+            self.show_result(False, f"File operation failed: {error}")
+            return
+        self.show_result(ok, message)
 
     def verify_pwd(self, entered, type):
         """Run encryption or decryption with the entered password.
@@ -224,6 +229,9 @@ class App:
         try:
             ok, message = flashlock_backend.encrypt(
                 entered) if type == 1 else flashlock_backend.decrypt(entered)
+        except FlashLockError as error:
+            self.show_result(False, str(error))
+            return
         except OSError as error:
             self.show_result(False, f"File operation failed: {error}")
             return
@@ -231,9 +239,14 @@ class App:
 
     def password_menu(self):
         """Show the password change and reset choices."""
-        if not flashlock_backend.has_marker():
-            messagebox.showerror(
-                "Error", "No password set yet. Click Encrypt first.")
+        try:
+            if not flashlock_backend.has_marker():
+                raise FlashLockError("No password set yet. Click Encrypt first.")
+        except FlashLockError as error:
+            messagebox.showerror("Error", str(error))
+            return
+        except OSError as error:
+            messagebox.showerror("Error", f"File operation failed: {error}")
             return
         window = tk.Toplevel(self.root)
         window.title("Password options")
@@ -267,16 +280,15 @@ class App:
             menu_window: Password-choice dialog to close after validation.
         """
         try:
-            has_encrypted = flashlock_backend.has_encrypted_files()
+            if flashlock_backend.has_encrypted_files():
+                raise FlashLockError(
+                    "Decrypt your files first, then change the password.")
+        except FlashLockError as error:
+            messagebox.showerror("Error", str(error), parent=menu_window)
+            return
         except OSError as error:
             messagebox.showerror(
                 "Error", f"Could not scan files: {error}",
-                parent=menu_window)
-            return
-        if has_encrypted:
-            messagebox.showerror(
-                "Error",
-                "Decrypt your files first, then change the password.",
                 parent=menu_window)
             return
         menu_window.destroy()
@@ -314,11 +326,17 @@ class App:
         def submit():
             """Validate password confirmation and submit the change."""
             current, new, confirm = (entry.get() for entry in entries)
-            if new != confirm:
-                messagebox.showerror(
-                    "Error", "New passwords don't match.", parent=window)
+            try:
+                if new != confirm:
+                    raise FlashLockError("New passwords don't match.")
+                ok, message = flashlock_backend.change_password(current, new)
+            except FlashLockError as error:
+                messagebox.showerror("Error", str(error), parent=window)
                 return
-            ok, message = flashlock_backend.change_password(current, new)
+            except OSError as error:
+                messagebox.showerror(
+                    "Error", f"File operation failed: {error}", parent=window)
+                return
             if ok:
                 for entry in entries:
                     entry.delete(0, tk.END)
@@ -349,8 +367,14 @@ class App:
         Args:
             menu_window: Optional password-choice dialog to close on success.
         """
-        if not flashlock_backend.has_marker():
-            messagebox.showerror("Error", "No password set yet.")
+        try:
+            if not flashlock_backend.has_marker():
+                raise FlashLockError("No password set yet.")
+        except FlashLockError as error:
+            self.show_result(False, str(error))
+            return
+        except OSError as error:
+            self.show_result(False, f"File operation failed: {error}")
             return
         if not messagebox.askyesno(
             "Reset password",
@@ -365,7 +389,14 @@ class App:
             parent=menu_window or self.root)
         if current is None:
             return
-        ok, message = flashlock_backend.reset_password(current)
+        try:
+            ok, message = flashlock_backend.reset_password(current)
+        except FlashLockError as error:
+            self.show_result(False, str(error))
+            return
+        except OSError as error:
+            self.show_result(False, f"File operation failed: {error}")
+            return
         if ok and menu_window is not None:
             menu_window.destroy()
         self.show_result(ok, message)

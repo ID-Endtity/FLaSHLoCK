@@ -28,6 +28,8 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
   salt), after the files have been decrypted.
 - **Metadata preserved** — file permissions and symbolic links are restored
   after decryption.
+- **Filename conflicts** — if a restored filename is already taken, FlashLock
+  appends a number before the extension, for example `report (1).pdf`.
 - **Service files protected** — hidden files/folders, the program itself, the
   salt and the marker are never encrypted; foreign `.enc` files don't break
   decryption.

@@ -277,7 +277,7 @@ def test_submit_set_pwd_shows_backend_result(screen, result):
 
 
 @pytest.mark.parametrize("mode,operation,other", [(1, "encrypt", "decrypt"), (2, "decrypt", "encrypt")])
-@pytest.mark.parametrize("result", [(True, "Done"), (False, "Wrong password"), OSError("denied")])
+@pytest.mark.parametrize("result", [(True, "Done"), ui.FlashLockError("Wrong password"), OSError("denied")])
 def test_verify_pwd_routes_operation_and_handles_result(screen, mode, operation, other, result):
     screen.app.check(mode)
     backend = getattr(ui.flashlock_backend, operation)
@@ -289,7 +289,12 @@ def test_verify_pwd_routes_operation_and_handles_result(screen, mode, operation,
     backend.assert_called_once_with("entered-password")
     getattr(ui.flashlock_backend, other).assert_not_called()
     assert screen.app.win_check.closed
-    expected = "File operation failed: denied" if isinstance(result, Exception) else result[1]
+    if isinstance(result, OSError):
+        expected = "File operation failed: denied"
+    elif isinstance(result, ui.FlashLockError):
+        expected = str(result)
+    else:
+        expected = result[1]
     shown = ui.messagebox.showinfo if not isinstance(result, Exception) and result[0] else ui.messagebox.showerror
     assert shown.call_args.args[1] == expected
 
@@ -376,7 +381,7 @@ def test_change_pwd_success_clears_fields_and_closes_window(screen, submit_with_
                                     "Decrypt your files first.", "Choose a different password."])
 def test_change_pwd_backend_rejection_keeps_form_open(screen, message):
     _, window, entries = open_change(screen)
-    ui.flashlock_backend.change_password.return_value = (False, message)
+    ui.flashlock_backend.change_password.side_effect = ui.FlashLockError(message)
     screen.button("Change password", window).invoke()
     assert not window.closed and entries[1].get() == "new-password"
     ui.messagebox.showerror.assert_called_once_with("Error", message, parent=window)
@@ -408,7 +413,10 @@ def test_reset_pwd_cancel_password_prompt(screen):
 @pytest.mark.parametrize("ok", [True, False])
 def test_reset_pwd_passes_current_password_and_handles_result(screen, with_menu, ok):
     menu = ui.tk.Toplevel(screen.root) if with_menu else None
-    ui.flashlock_backend.reset_password.return_value = (ok, "reset result")
+    if ok:
+        ui.flashlock_backend.reset_password.return_value = (True, "reset result")
+    else:
+        ui.flashlock_backend.reset_password.side_effect = ui.FlashLockError("reset result")
     screen.app.reset_pwd(menu)
     ui.flashlock_backend.reset_password.assert_called_once_with("old-password")
     assert ui.simpledialog.askstring.call_args.kwargs["show"] == "*"
@@ -421,10 +429,20 @@ def test_reset_pwd_passes_current_password_and_handles_result(screen, with_menu,
 
 def test_reset_pwd_empty_password_is_checked_by_backend(screen):
     ui.simpledialog.askstring.return_value = ""
-    ui.flashlock_backend.reset_password.return_value = (False, "Wrong current password.")
+    ui.flashlock_backend.reset_password.side_effect = ui.FlashLockError("Wrong current password.")
     screen.app.reset_pwd()
     ui.flashlock_backend.reset_password.assert_called_once_with("")
     ui.messagebox.showerror.assert_called_once()
+
+
+def test_reset_pwd_handles_filesystem_failure(screen):
+    menu = ui.tk.Toplevel(screen.root)
+    ui.flashlock_backend.reset_password.side_effect = PermissionError("denied")
+    screen.app.reset_pwd(menu)
+    assert not menu.closed
+    ui.messagebox.showerror.assert_called_once_with(
+        "Error", "File operation failed: denied",
+    )
 
 
 def test_main_constructs_app_and_starts_event_loop(screen, monkeypatch):

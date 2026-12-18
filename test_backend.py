@@ -102,10 +102,25 @@ def test_wrong_password_rejected(d):
     """Verify wrong password rejected."""
     write(os.path.join(d, "secret.txt"), b"data")
     backend.encrypt("password123")
-    ok, msg = backend.encrypt("wrongpass1")
-    assert ok is False and "Wrong password" in msg
-    ok, msg = backend.decrypt("wrongpass1")
-    assert ok is False and "Wrong password" in msg
+    with pytest.raises(backend.FlashLockError, match="Wrong password"):
+        backend.encrypt("wrongpass1")
+    with pytest.raises(backend.FlashLockError, match="Wrong password"):
+        backend.decrypt("wrongpass1")
+
+
+def test_decrypt_reports_corrupted_payload_and_preserves_input(d):
+    root = Path(d)
+    original = root / "example.txt"
+    original.write_bytes(b"test data")
+    assert backend.encrypt("password123")[0]
+    ciphertext = next(root.glob("*.enc"))
+    ciphertext.write_bytes(b"corrupted test data")
+
+    with pytest.raises(backend.FlashLockError, match="corrupted file"):
+        backend.decrypt("password123")
+
+    assert ciphertext.read_bytes() == b"corrupted test data"
+    assert not original.exists()
 
 
 def test_filename_is_hidden(d):
@@ -142,7 +157,8 @@ def test_reset_blocked_while_only_empty_folder_is_encrypted(d):
     """Verify reset blocked while only empty folder is encrypted."""
     (Path(d) / "Empty").mkdir()
     assert backend.encrypt("password123")[0]
-    assert not backend.reset_password("password123")[0]
+    with pytest.raises(backend.FlashLockError, match="Decrypt your files first"):
+        backend.reset_password("password123")
     assert backend.decrypt("password123")[0]
     assert backend.reset_password("password123")[0]
 
@@ -249,8 +265,8 @@ def test_reset_blocked_while_encrypted(d):
     """Verify reset blocked while encrypted."""
     write(os.path.join(d, "secret.txt"), b"data")
     backend.encrypt("password123")
-    ok, msg = backend.reset_password("password123")
-    assert ok is False and "Decrypt your files first" in msg
+    with pytest.raises(backend.FlashLockError, match="Decrypt your files first"):
+        backend.reset_password("password123")
     assert backend.has_marker()
 
 
@@ -392,6 +408,24 @@ def test_restore_payload_regular_file(d):
     assert not list(Path(d).glob(".flashlock_restore_*"))
 
 
+def test_decrypt_uses_next_available_filename(d):
+    root = Path(d)
+    original = root / "test_sample.py"
+    original.write_bytes(b"encrypted source")
+    assert backend.encrypt("password123")[0]
+    original.write_bytes(b"current source")
+    numbered = root / "test_sample (1).py"
+    numbered.write_bytes(b"previous copy")
+
+    success, message = backend.decrypt("password123")
+
+    assert success, message
+    assert original.read_bytes() == b"current source"
+    assert numbered.read_bytes() == b"previous copy"
+    assert (root / "test_sample (2).py").read_bytes() == b"encrypted source"
+    assert not list(root.glob("*.enc"))
+
+
 def test_restore_payload_symlink(d):
     """Verify restore payload symlink."""
     backend.restore_payload(d, "link", {"type": "symlink", "target": "target"})
@@ -429,7 +463,7 @@ def test_visible_directory_excludes_app_bundles():
 def test_encrypt_keeps_project_files_and_encrypts_sample_data(d, monkeypatch):
     root = Path(d)
     monkeypatch.setattr(backend, "__file__", str(root / "flashlock_backend.py"))
-    protected = ("test_frontend.py", "test_sample.py", "docs/index.html",
+    protected = ("test_frontend.py", "docs/index.html",
                  "__pycache__/flashlock_backend.pyc")
     for name in protected:
         path = root / name
@@ -437,6 +471,9 @@ def test_encrypt_keeps_project_files_and_encrypts_sample_data(d, monkeypatch):
         path.write_text("project file", encoding="utf-8")
     sample = root / "test_sample.txt"
     sample.write_text("sample text", encoding="utf-8")
+    python_source = Path(BACKEND_PATH).with_name("test_sample.py").read_bytes()
+    python_sample = root / "test_sample.py"
+    python_sample.write_bytes(python_source)
     user_docs = root / "personal" / "docs"
     user_docs.mkdir(parents=True)
     (user_docs / "notes.txt").write_text("private notes", encoding="utf-8")
@@ -445,9 +482,11 @@ def test_encrypt_keeps_project_files_and_encrypts_sample_data(d, monkeypatch):
     assert all((root / name).read_text(encoding="utf-8") == "project file"
                for name in protected)
     assert not sample.exists()
+    assert not python_sample.exists()
     assert len(list(root.rglob("*.dir.enc"))) == 2
     assert backend.decrypt("password123")[0]
     assert sample.read_text(encoding="utf-8") == "sample text"
+    assert python_sample.read_bytes() == python_source
     assert (user_docs / "notes.txt").read_text(encoding="utf-8") == "private notes"
 
 
@@ -495,10 +534,11 @@ def test_encrypt_decrypt_report_errors(d, monkeypatch):
         raise PermissionError("scan denied")
         yield
     monkeypatch.setattr(backend.os, "walk", broken_walk)
-    assert "scan denied" in backend.encrypt("password123")[1]
-    # Metadata from encrypt is valid; the same scan failure is returned by
-    # decrypt.
-    assert "scan denied" in backend.decrypt("password123")[1]
+    with pytest.raises(PermissionError, match="scan denied"):
+        backend.encrypt("password123")
+    # Metadata from encrypt is valid, so decrypt reaches the same scan.
+    with pytest.raises(PermissionError, match="scan denied"):
+        backend.decrypt("password123")
 
 
 def test_restore_payload_fallback_is_retryable(d, monkeypatch):
@@ -565,6 +605,6 @@ def test_reset_rejects_wrong_password_and_preserves_metadata(d):
     assert backend.encrypt("password123")[0]
     before = {name: Path(d, name).read_bytes() for name in
               (backend.SALT_FILE, backend.MARKER_FILE)}
-    ok, message = backend.reset_password("wrong-password")
-    assert not ok and "Wrong current password" in message
+    with pytest.raises(backend.FlashLockError, match="Wrong current password"):
+        backend.reset_password("wrong-password")
     assert {name: Path(d, name).read_bytes() for name in before} == before

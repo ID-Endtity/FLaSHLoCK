@@ -15,6 +15,7 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
+from itertools import count
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -36,9 +37,13 @@ PROTECTED_NAMES = {
     "flashlock_backend.py", "frontend.py", "backend.py",
     "README.md", "requirements.txt", "build.sh",
     "test_backend.py", "test_password_change.py", "test_cli.py",
-    "test_frontend.py", "test_sample.py",
+    "test_frontend.py",
     "FlashLock.app",
 }
+
+
+class FlashLockError(Exception):
+    """An operation failed with a message suitable for CLI or GUI users."""
 
 
 def app_dir():
@@ -270,14 +275,37 @@ def restore_payload(root, original_name, payload):
 
     Args:
         root: Destination directory.
-        original_name: Restored entry name.
+        original_name: Preferred name. A numbered suffix is used if occupied.
         payload: Decoded file or symlink payload.
 
     Raises:
         OSError: If the entry cannot be created or its metadata restored.
         KeyError: If required payload fields are missing.
     """
-    target_path = os.path.join(root, original_name)
+    stem, extension = os.path.splitext(original_name)
+    for number in count():
+        name = original_name if number == 0 else f"{stem} ({number}){extension}"
+        target_path = os.path.join(root, name)
+        if os.path.lexists(target_path):
+            continue
+        try:
+            _restore_payload_at_path(root, target_path, payload)
+        except FileExistsError:
+            continue
+        return
+
+
+def _restore_payload_at_path(root, target_path, payload):
+    """Write a restored entry to a specific unoccupied path.
+
+    Args:
+        root: Directory used for staging.
+        target_path: Full destination path.
+        payload: Decoded file or symlink payload.
+
+    Raises:
+        OSError: If the entry cannot be created or its metadata restored.
+    """
     if payload["type"] == "symlink":
         os.symlink(payload["target"], target_path)
         return
@@ -529,23 +557,24 @@ def encrypt(password):
         password: Password used to derive the encryption key.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
     """
     folder = app_dir()
-    try:
-        salt = get_salt(folder)
-        raw_key = derive_key(password, salt)
-        marker_path = os.path.join(folder, MARKER_FILE)
-        if os.path.exists(marker_path):
-            if not check_marker(folder, raw_key):
-                return False, "Wrong password."
-        else:
-            write_marker(folder, raw_key)
-        key = fernet_key(raw_key)
-        count = encrypt_folder(folder, key)
-        return True, f"Encrypted files: {count}"
-    except Exception as e:
-        return False, f"Error: {e}"
+    salt = get_salt(folder)
+    raw_key = derive_key(password, salt)
+    marker_path = os.path.join(folder, MARKER_FILE)
+    if os.path.exists(marker_path):
+        if not check_marker(folder, raw_key):
+            raise FlashLockError("Wrong password.")
+    else:
+        write_marker(folder, raw_key)
+    key = fernet_key(raw_key)
+    count = encrypt_folder(folder, key)
+    return True, f"Encrypted files: {count}"
 
 
 def decrypt(password):
@@ -555,25 +584,29 @@ def decrypt(password):
         password: Password used to derive the decryption key.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
     """
     folder = app_dir()
+    salt_path = os.path.join(folder, SALT_FILE)
+    if not os.path.exists(salt_path):
+        raise FlashLockError("Salt file not found.")
+    marker_path = os.path.join(folder, MARKER_FILE)
+    if not os.path.exists(marker_path):
+        raise FlashLockError("Marker file not found. Cannot verify password.")
+    salt = get_salt(folder)
+    raw_key = derive_key(password, salt)
+    if not check_marker(folder, raw_key):
+        raise FlashLockError("Wrong password.")
+    key = fernet_key(raw_key)
     try:
-        salt_path = os.path.join(folder, SALT_FILE)
-        if not os.path.exists(salt_path):
-            return False, "Salt file not found."
-        marker_path = os.path.join(folder, MARKER_FILE)
-        if not os.path.exists(marker_path):
-            return False, "Marker file not found. Cannot verify password."
-        salt = get_salt(folder)
-        raw_key = derive_key(password, salt)
-        if not check_marker(folder, raw_key):
-            return False, "Wrong password."
-        key = fernet_key(raw_key)
         count = decrypt_folder(folder, key)
-        return True, f"Decrypted files: {count}"
-    except Exception as e:
-        return False, f"Error: {e}"
+    except (ValueError, KeyError) as error:
+        raise FlashLockError(f"Could not decrypt files: {error}") from error
+    return True, f"Decrypted files: {count}"
 
 
 def has_encrypted_files(key=None):
@@ -642,7 +675,11 @@ def change_password(current_password, new_password):
         new_password: Replacement password, at least eight characters long.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
     """
     folder = app_dir()
     temporary_path = None
@@ -650,21 +687,25 @@ def change_password(current_password, new_password):
         salt_path = os.path.join(folder, SALT_FILE)
         marker_path = os.path.join(folder, MARKER_FILE)
         if not os.path.exists(salt_path) or not os.path.exists(marker_path):
-            return False, ("No password set yet, or password metadata is "
-                           "missing.")
+            raise FlashLockError(
+                "No password set yet, or password metadata is "
+                "missing.")
         with open(salt_path, "rb") as file:
             salt = file.read()
         old_key = derive_key(current_password, salt)
         if not check_marker(folder, old_key):
-            return False, "Wrong current password."
+            raise FlashLockError("Wrong current password.")
         if len(new_password) < 8:
-            return False, "Use at least 8 characters for the new password."
+            raise FlashLockError(
+                "Use at least 8 characters for the new password.")
         if current_password == new_password:
-            return False, ("Choose a password different from the current "
-                           "password.")
+            raise FlashLockError(
+                "Choose a password different from the current "
+                "password.")
         if _has_files_encrypted_with_key(folder, fernet_key(old_key)):
-            return False, ("Decrypt your files first — some files are still "
-                           "encrypted.")
+            raise FlashLockError(
+                "Decrypt your files first — some files are still "
+                "encrypted.")
         new_key = derive_key(new_password, salt)
         with tempfile.NamedTemporaryFile(
                 mode="wb", dir=folder, prefix=".flashlock_change_",
@@ -676,8 +717,6 @@ def change_password(current_password, new_password):
         os.replace(temporary_path, marker_path)
         temporary_path = None
         return True, "Password changed. Your files remain decrypted."
-    except Exception as e:
-        return False, f"Error: {e}"
     finally:
         if temporary_path is not None:
             try:
@@ -693,27 +732,30 @@ def reset_password(current_password):
         current_password: Password used to verify ownership of the marker.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
     """
     folder = app_dir()
-    try:
-        salt_path = os.path.join(folder, SALT_FILE)
-        marker_path = os.path.join(folder, MARKER_FILE)
-        if not os.path.exists(salt_path) or not os.path.exists(marker_path):
-            return False, ("No password set yet, or password metadata is "
-                           "missing.")
-        with open(salt_path, "rb") as file:
-            salt = file.read()
-        raw_key = derive_key(current_password, salt)
-        if not check_marker(folder, raw_key):
-            return False, "Wrong current password."
-        if has_encrypted_files(fernet_key(raw_key)):
-            return False, ("Decrypt your files first — some files are still "
-                           "encrypted.")
-        if os.path.exists(marker_path):
-            os.remove(marker_path)
-        if os.path.exists(salt_path):
-            os.remove(salt_path)
-        return True, "Password reset."
-    except Exception as e:
-        return False, f"Error: {e}"
+    salt_path = os.path.join(folder, SALT_FILE)
+    marker_path = os.path.join(folder, MARKER_FILE)
+    if not os.path.exists(salt_path) or not os.path.exists(marker_path):
+        raise FlashLockError(
+            "No password set yet, or password metadata is "
+            "missing.")
+    with open(salt_path, "rb") as file:
+        salt = file.read()
+    raw_key = derive_key(current_password, salt)
+    if not check_marker(folder, raw_key):
+        raise FlashLockError("Wrong current password.")
+    if has_encrypted_files(fernet_key(raw_key)):
+        raise FlashLockError(
+            "Decrypt your files first — some files are still "
+            "encrypted.")
+    if os.path.exists(marker_path):
+        os.remove(marker_path)
+    if os.path.exists(salt_path):
+        os.remove(salt_path)
+    return True, "Password reset."

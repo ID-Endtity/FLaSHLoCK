@@ -18,6 +18,67 @@ pre { padding: 1rem; background: #f3f5f7; border-radius: .4rem; overflow-x: auto
 Фронтенд (frontend.py) запрашивает и проверяет пароль, а затем вызывает
 backend.encrypt() или backend.decrypt(). Всё остальное находится здесь.
 
+Python Library Documentation: class FlashLockError in module flashlock_backend
+
+class FlashLockError(builtins.Exception)
+ |  An operation failed with a message suitable for CLI or GUI users.
+ |
+ |  Method resolution order:
+ |      FlashLockError
+ |      builtins.Exception
+ |      builtins.BaseException
+ |      builtins.object
+ |
+ |  Data descriptors defined here:
+ |
+ |  __weakref__
+ |      list of weak references to the object
+ |
+ |  ----------------------------------------------------------------------
+ |  Static methods inherited from builtins.Exception:
+ |
+ |  __new__(*args, **kwargs) class method of builtins.Exception
+ |      Create and return a new object.  See help(type) for accurate signature.
+ |
+ |  ----------------------------------------------------------------------
+ |  Methods inherited from builtins.BaseException:
+ |
+ |  __init__(self, /, *args, **kwargs)
+ |      Initialize self.  See help(type(self)) for accurate signature.
+ |
+ |  __reduce__(self, /)
+ |      Helper for pickle.
+ |
+ |  __repr__(self, /)
+ |      Return repr(self).
+ |
+ |  __setstate__(self, state, /)
+ |
+ |  __str__(self, /)
+ |      Return str(self).
+ |
+ |  add_note(self, note, /)
+ |      Add a note to the exception
+ |
+ |  with_traceback(self, tb, /)
+ |      Set self.__traceback__ to tb and return self.
+ |
+ |  ----------------------------------------------------------------------
+ |  Data descriptors inherited from builtins.BaseException:
+ |
+ |  __cause__
+ |
+ |  __context__
+ |
+ |  __dict__
+ |
+ |  __suppress_context__
+ |
+ |  __traceback__
+ |
+ |  args
+
+
 Python Library Documentation: function app_dir in module flashlock_backend
 
 app_dir()
@@ -182,12 +243,26 @@ restore_payload(root, original_name, payload)
 
     Args:
         root: Destination directory.
-        original_name: Restored entry name.
+        original_name: Preferred name. A numbered suffix is used if occupied.
         payload: Decoded file or symlink payload.
 
     Raises:
         OSError: If the entry cannot be created or its metadata restored.
         KeyError: If required payload fields are missing.
+
+
+Python Library Documentation: function _restore_payload_at_path in module flashlock_backend
+
+_restore_payload_at_path(root, target_path, payload)
+    Write a restored entry to a specific unoccupied path.
+
+    Args:
+        root: Directory used for staging.
+        target_path: Full destination path.
+        payload: Decoded file or symlink payload.
+
+    Raises:
+        OSError: If the entry cannot be created or its metadata restored.
 
 
 Python Library Documentation: function _windows_hidden_or_system in module flashlock_backend
@@ -227,7 +302,7 @@ visible_directory(path, name)
 
     Returns:
         False for hidden entries, application bundles, Python caches,
-    and the documentation shipped with the source project.
+        and the documentation shipped with the source project.
 
 
 Python Library Documentation: function raise_walk_error in module flashlock_backend
@@ -301,7 +376,11 @@ encrypt(password)
         password: Password used to derive the encryption key.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
 
 
 Python Library Documentation: function decrypt in module flashlock_backend
@@ -313,7 +392,11 @@ decrypt(password)
         password: Password used to derive the decryption key.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
 
 
 Python Library Documentation: function has_encrypted_files in module flashlock_backend
@@ -357,7 +440,11 @@ change_password(current_password, new_password)
         new_password: Replacement password, at least eight characters long.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
 
 
 Python Library Documentation: function reset_password in module flashlock_backend
@@ -369,7 +456,11 @@ reset_password(current_password)
         current_password: Password used to verify ownership of the marker.
 
     Returns:
-        Pair of success flag and user-facing result message.
+        Pair of True and a user-facing success message.
+
+    Raises:
+        FlashLockError: If password or data validation fails.
+        OSError: If a filesystem operation fails.
 </pre></section><section id="flashlock_cli"><h2>flashlock_cli</h2><pre>Command-line interface for FlashLock.
 
 Python Library Documentation: function open_frontend in module flashlock_cli

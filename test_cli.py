@@ -96,7 +96,10 @@ def test_run_calls_backend(monkeypatch, capsys, backend, command, action, marker
                            answers, yes, expected_args, ok):
     backend.has_marker.return_value = marker
     operation = getattr(backend, action)
-    operation.return_value = (ok, "Backend result")
+    if ok:
+        operation.return_value = (True, "Backend result")
+    else:
+        operation.side_effect = cli.FlashLockError("Backend result")
     prompt = Mock(side_effect=answers)
     confirmation = Mock(return_value=" YES ")
     monkeypatch.setattr(cli, "password", prompt)
@@ -106,7 +109,8 @@ def test_run_calls_backend(monkeypatch, capsys, backend, command, action, marker
     operation.assert_called_once_with(*expected_args)
     assert prompt.call_count == len(answers)
     assert confirmation.call_count == int(command == "reset-password" and not yes)
-    assert capsys.readouterr().out == "Backend result\n"
+    captured = capsys.readouterr()
+    assert (captured.out if ok else captured.err) == "Backend result\n"
 
 
 @pytest.mark.parametrize(
@@ -134,6 +138,18 @@ def test_run_reset_cancelled(monkeypatch, capsys, backend):
     assert cli.run(argparse.Namespace(command="reset-password", yes=False)) == 0
     backend.reset_password.assert_not_called()
     assert "Cancelled." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("error", [EOFError, KeyboardInterrupt])
+def test_reset_confirmation_interrupt_is_reported(
+    monkeypatch, capsys, backend, error,
+):
+    backend.has_marker.return_value = True
+    monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
+    monkeypatch.setattr("builtins.input", Mock(side_effect=error))
+    assert cli.run(argparse.Namespace(command="reset-password", yes=False)) == 1
+    backend.reset_password.assert_not_called()
+    assert "Cancelled." in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("present", [True, False])

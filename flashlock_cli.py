@@ -5,6 +5,7 @@ import getpass
 import sys
 
 import flashlock_backend as backend
+from flashlock_backend import FlashLockError
 
 
 def open_frontend():
@@ -100,6 +101,9 @@ def run(args):
     """
     try:
         return _run(args)
+    except FlashLockError as error:
+        print(error, file=sys.stderr)
+        return 1
     except OSError as error:
         print(f"File operation failed: {error}", file=sys.stderr)
         return 1
@@ -120,11 +124,9 @@ def _run(args):
         else:
             secret = password("Create password (8+ characters): ")
             if len(secret) < 8:
-                print("Use at least 8 characters.", file=sys.stderr)
-                return 1
+                raise FlashLockError("Use at least 8 characters.")
             if secret != password("Confirm password: "):
-                print("Passwords don't match.", file=sys.stderr)
-                return 1
+                raise FlashLockError("Passwords don't match.")
         ok, message = backend.encrypt(secret)
     elif args.command == "decrypt":
         secret = password("Password: ")
@@ -133,18 +135,19 @@ def _run(args):
         current = password("Current password: ")
         new = password("New password (8+ characters): ")
         if new != password("Confirm new password: "):
-            print("New passwords don't match.", file=sys.stderr)
-            return 1
+            raise FlashLockError("New passwords don't match.")
         ok, message = backend.change_password(current, new)
     elif args.command == "reset-password":
         if not backend.has_marker():
-            print("No password set yet.", file=sys.stderr)
-            return 1
+            raise FlashLockError("No password set yet.")
         secret = password("Current password: ")
         if not args.yes:
-            answer = input(
-                "Remove password metadata? This does not decrypt files. "
-                "[y/n]")
+            try:
+                answer = input(
+                    "Remove password metadata? This does not decrypt files. "
+                    "[y/n]")
+            except (EOFError, KeyboardInterrupt) as error:
+                raise FlashLockError("Cancelled.") from error
             if answer.strip().lower() not in {"", "y", "yes"}:
                 print("Cancelled.")
                 return 0
