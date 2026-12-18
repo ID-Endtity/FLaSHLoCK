@@ -1,0 +1,29 @@
+name: Windows compatibility
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packaged-cli:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install -r requirements.txt pyinstaller pywinpty
+      - name: Check GUI startup with the minimum Python version
+        run: python -c "import tkinter as tk; from flashlock_frontend import App; root = tk.Tk(); App(root); root.update(); root.destroy()"
+      - run: python -m pytest -q test_cli.py test_frontend.py
+      - run: python -m PyInstaller --name flashlock flashlock_cli.py
+      - name: Encrypt and restore a file with the Windows executable
+        timeout-minutes: 2
+        run: python .github/scripts/windows_round_trip.py
