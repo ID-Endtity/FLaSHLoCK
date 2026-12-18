@@ -43,6 +43,16 @@ def test_open_frontend_reports_import_error(monkeypatch, capsys):
     assert "Could not open the graphical interface" in capsys.readouterr().err
 
 
+def test_open_frontend_reports_window_startup_error(monkeypatch, capsys):
+    tk = Mock(side_effect=RuntimeError("display unavailable"))
+    app = Mock()
+    monkeypatch.setitem(sys.modules, "tkinter", SimpleNamespace(Tk=tk))
+    monkeypatch.setitem(sys.modules, "flashlock_frontend", SimpleNamespace(App=app))
+    assert cli.open_frontend() == 1
+    app.assert_not_called()
+    assert "Could not run the graphical interface: display unavailable" in capsys.readouterr().err
+
+
 def test_interactive_menu_routes_commands(monkeypatch, capsys):
     run = Mock(side_effect=[1, 0, 0, 0, 0])
     monkeypatch.setattr(cli, "run", run)
@@ -167,6 +177,22 @@ def test_run_status_reports_scan_error(capsys, backend):
     backend.has_encrypted_files.side_effect = PermissionError("blocked folder")
     assert cli.run(argparse.Namespace(command="status")) == 1
     assert "Could not check encrypted files: blocked folder" in capsys.readouterr().err
+
+
+def test_run_reports_backend_filesystem_error(monkeypatch, capsys, backend):
+    monkeypatch.setattr(cli, "password", Mock(return_value="test-password"))
+    backend.decrypt.side_effect = PermissionError("access denied")
+    assert cli.run(argparse.Namespace(command="decrypt")) == 1
+    assert capsys.readouterr().err == "File operation failed: access denied\n"
+
+
+@pytest.mark.parametrize("arguments", [["-d"], ["status", "--directory"]])
+def test_directory_option_requires_value(monkeypatch, capsys, arguments):
+    monkeypatch.setattr(sys, "argv", ["flashlock", *arguments])
+    with pytest.raises(SystemExit) as result:
+        cli.main()
+    assert result.value.code == 2
+    assert "expected one argument" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", ["encrypt", "decrypt", "change-password", "status", "reset-password"])
