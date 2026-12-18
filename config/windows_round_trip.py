@@ -7,7 +7,9 @@ from winpty import PtyProcess
 
 
 def run_command(executable, directory, command, prompts):
-    process = PtyProcess.spawn([str(executable), command, "-d", str(directory)])
+    process = PtyProcess.spawn(
+        [str(executable), command, "-d", str(directory)]
+    )
     output = ""
     try:
         for prompt in prompts:
@@ -33,7 +35,14 @@ if __name__ == "__main__":
         source = folder / "sample.bin"
         original = bytes(range(256))
         source.write_bytes(original)
-        run_command(executable, folder, "encrypt", ["Create password", "Confirm password"])
+        run_command(
+            executable,
+            folder,
+            "encrypt",
+            ["Create password", "Confirm password"],
+        )
         assert not source.exists() and len(list(folder.glob("*.enc"))) == 1
         run_command(executable, folder, "decrypt", ["Password:"])
-        assert source.read_bytes() == original and not list(folder.glob("*.enc"))
+        assert source.read_bytes() == original and not list(
+            folder.glob("*.enc")
+        )

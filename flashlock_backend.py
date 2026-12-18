@@ -28,7 +28,9 @@ MARKER_MSG = b"flashlock-v1"
 # сколько раз PBKDF2 повторяет хеш (защита от перебора пароля)
 ITERATIONS = 200_000
 _working_directory = ContextVar("working_directory", default=None)
-SOURCE_MODULES = ("flashlock_cli.py", "flashlock_frontend.py", "flashlock_backend.py")
+SOURCE_MODULES = (
+    "flashlock_cli.py", "flashlock_frontend.py", "flashlock_backend.py",
+)
 
 PROTECTED_NAMES = {
     SALT_FILE,
@@ -94,7 +96,8 @@ def resolve_working_directory(directory):
         Absolute path to the selected directory.
 
     Raises:
-        OSError: If the directory is missing, inaccessible or reserved by the project.
+        OSError: If the directory is missing, inaccessible or reserved by
+            the project.
         RuntimeError: If the home directory cannot be resolved.
     """
     path = Path(directory).expanduser().resolve(strict=True)
@@ -256,8 +259,9 @@ def secure_delete(path):
         return
     try:
         with open(path, "r+b") as file:
-            length = os.path.getsize(path)
-            file.write(os.urandom(length))
+            info = os.fstat(file.fileno())
+            if info.st_nlink == 1:
+                file.write(os.urandom(info.st_size))
     except OSError:
         pass  # если перезаписать не вышло — ниже просто удалим
     os.remove(path)
@@ -306,7 +310,9 @@ def restore_payload(root, original_name, payload):
     """
     stem, extension = os.path.splitext(original_name)
     for number in count():
-        name = original_name if number == 0 else f"{stem} ({number}){extension}"
+        name = (
+            original_name if number == 0 else f"{stem} ({number}){extension}"
+        )
         target_path = os.path.join(root, name)
         if os.path.lexists(target_path):
             continue
@@ -412,7 +418,8 @@ def visible_directory(path, name):
 
     Returns:
         False for hidden entries, application bundles, Python caches,
-        and the source project's configuration, tests, docs and build directories.
+        and the source project's configuration, tests, docs and build
+        directories.
     """
     if name == "__pycache__":
         return False
@@ -500,6 +507,7 @@ def encrypt_folder(folder, key):
                     or name.endswith(".enc") or name in PROTECTED_NAMES):
                 continue
             path = os.path.join(root, name)
+            _check_unrecognized_file(path, cipher)
             payload = make_payload(path)
             name_bytes = name.encode("utf-8")
             encrypted_name = cipher.encrypt(name_bytes).decode("ascii")
@@ -511,6 +519,33 @@ def encrypt_folder(folder, key):
             secure_delete(path)
             count += 1
     return count
+
+
+def _check_unrecognized_file(path, cipher):
+    """Stop if a file still has a valid token but lost its original name.
+
+    Args:
+        path: Candidate file in the working tree.
+        cipher: Fernet instance for the verified password.
+
+    Raises:
+        FlashLockError: If restoring the encrypted filename is required.
+        OSError: If the file cannot be inspected.
+    """
+    if not stat.S_ISREG(os.lstat(path).st_mode):
+        return
+    with open(path, "rb") as stream:
+        if stream.read(2) != b"gA":
+            return
+        stream.seek(0)
+        try:
+            cipher.extract_timestamp(stream.read())
+        except InvalidToken:
+            return
+    raise FlashLockError(
+        f"Encrypted file with an unrecognized name: {path}. "
+        "Restore its original encrypted name before continuing."
+    )
 
 
 def decrypt_folder(folder, key):
@@ -546,13 +581,16 @@ def decrypt_folder(folder, key):
             os.rename(path, destination)
             dirs[index] = original_name
         for name in files:
+            path = os.path.join(root, name)
             if not name.endswith(".enc"):
+                _check_unrecognized_file(path, cipher)
                 continue
             token = name[:-4]
             try:
                 token_bytes = token.encode("ascii")
                 original_name = cipher.decrypt(token_bytes).decode("utf-8")
             except (InvalidToken, UnicodeError):
+                _check_unrecognized_file(path, cipher)
                 continue
             path = os.path.join(root, name)
             with open(path, "rb") as file:
@@ -678,12 +716,15 @@ def _has_files_encrypted_with_key(folder, key):
             if decode_directory_name(cipher, name) is not None:
                 return True
         for name in files:
+            path = os.path.join(root, name)
             if not name.endswith(".enc"):
+                _check_unrecognized_file(path, cipher)
                 continue
             token = name[:-4]
             try:
                 cipher.decrypt(token.encode("ascii")).decode("utf-8")
             except (InvalidToken, UnicodeError):
+                _check_unrecognized_file(path, cipher)
                 continue
             return True
     return False

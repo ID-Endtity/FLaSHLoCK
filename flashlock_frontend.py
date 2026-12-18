@@ -5,8 +5,61 @@ import flashlock_backend
 from flashlock_backend import FlashLockError
 
 
+class ResetDialog(simpledialog.Dialog):
+    """Request the current password with optional visibility.
+
+    Attributes:
+        entry: Masked password input.
+        visible: Tk variable controlling visibility.
+        result: Submitted password or None on cancellation.
+    """
+
+    def body(self, master):
+        """Create controls.
+
+        Args:
+            master: Dialog content frame.
+
+        Returns:
+            Entry to receive keyboard focus.
+        """
+        tk.Label(master, text="Enter current password:").pack()
+        self.entry = tk.Entry(master, width=40, show="*")
+        self.entry.pack()
+        self.visible = tk.BooleanVar(master=master)
+        tk.Checkbutton(
+            master, text="Show password", variable=self.visible,
+            command=self.toggle,
+        ).pack(anchor="w")
+        return self.entry
+
+    def toggle(self):
+        """Update the password mask."""
+        self.entry.config(show="" if self.visible.get() else "*")
+
+    def apply(self):
+        """Collect the confirmed password before closing."""
+        self.result = self.entry.get()
+        self.entry.delete(0, tk.END)
+
+
 class App:
-    """Tkinter interface for encrypting files and managing passwords."""
+    """Tkinter interface for encrypting files and managing passwords.
+
+    Attributes:
+        root: Main Tk window.
+        folder: Active working directory.
+        win_set_pwd: Initial password dialog.
+        psw1, psw2: New password and confirmation variables.
+        input1, input2: Initial password fields.
+        chk1, chk2: Visibility flags for the initial fields.
+        chbox1, chbox2: Initial visibility controls.
+        win_check: Existing password dialog.
+        psw: Current password variable.
+        input: Current password entry.
+        chk: Current password visibility flag.
+        chbox: Current password visibility control.
+    """
 
     def __init__(self, root):
         """Initialize the main window and create its controls.
@@ -65,10 +118,32 @@ class App:
         except OSError as error:
             messagebox.showerror("Error", f"File operation failed: {error}")
 
+    def _password_window(self, previous, title):
+        """Open a modal password prompt or raise the existing one.
+
+        Args:
+            previous: Last window for this action, if any.
+            title: Caption for a new prompt.
+
+        Returns:
+            New window, or None if the prompt was already open.
+        """
+        if previous is not None and previous.winfo_exists():
+            previous.lift()
+            return None
+        window = tk.Toplevel(self.root)
+        window.title(title)
+        window.transient(self.root)
+        window.grab_set()
+        return window
+
     def set_pwd(self):
         """Open the first-run dialog for setting and confirming a password."""
-        self.win_set_pwd = tk.Toplevel(self.root)
-        self.win_set_pwd.title("Set Password")
+        window = self._password_window(
+            getattr(self, "win_set_pwd", None), "Set Password")
+        if window is None:
+            return
+        self.win_set_pwd = window
 
         tk.Label(self.win_set_pwd, text="Enter your password:").pack(pady=5)
 
@@ -150,7 +225,8 @@ class App:
         """
         try:
             if not flashlock_backend.has_marker():
-                raise FlashLockError("No password set yet. Click Encrypt first.")
+                raise FlashLockError(
+                    "No password set yet. Click Encrypt first.")
         except FlashLockError as error:
             messagebox.showerror("Error", str(error))
             return
@@ -158,8 +234,11 @@ class App:
             messagebox.showerror("Error", f"File operation failed: {error}")
             return
 
-        self.win_check = tk.Toplevel(self.root)
-        self.win_check.title("Check Password")
+        window = self._password_window(
+            getattr(self, "win_check", None), "Check Password")
+        if window is None:
+            return
+        self.win_check = window
 
         tk.Label(self.win_check, text="Enter your password:").pack(pady=5)
 
@@ -240,7 +319,8 @@ class App:
         """Show the password change and reset choices."""
         try:
             if not flashlock_backend.has_marker():
-                raise FlashLockError("No password set yet. Click Encrypt first.")
+                raise FlashLockError(
+                    "No password set yet. Click Encrypt first.")
         except FlashLockError as error:
             messagebox.showerror("Error", str(error))
             return
@@ -276,20 +356,8 @@ class App:
         """Open and process the password-change dialog.
 
         Args:
-            menu_window: Password-choice dialog to close after validation.
+            menu_window: Password-choice dialog replaced by the form.
         """
-        try:
-            if flashlock_backend.has_encrypted_files():
-                raise FlashLockError(
-                    "Decrypt your files first, then change the password.")
-        except FlashLockError as error:
-            messagebox.showerror("Error", str(error), parent=menu_window)
-            return
-        except OSError as error:
-            messagebox.showerror(
-                "Error", f"Could not scan files: {error}",
-                parent=menu_window)
-            return
         menu_window.destroy()
         window = tk.Toplevel(self.root)
         window.title("Change Password")
@@ -381,11 +449,10 @@ class App:
             "This does not recover a forgotten password or decrypt files.",
                 parent=menu_window or self.root):
             return
-        current = simpledialog.askstring(
-            "Reset password",
-            "Enter current password:",
-            show="*",
-            parent=menu_window or self.root)
+        parent = menu_window or self.root
+        current = ResetDialog(parent, "Reset password").result
+        if menu_window is not None:
+            menu_window.grab_set()
         if current is None:
             return
         try:

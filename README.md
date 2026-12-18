@@ -188,9 +188,10 @@ again. Reset does not recover a forgotten password or decrypt files.
 
 The interface checks that the new password and its confirmation match. The
 backend independently verifies the current password, new password policy, and
-absence of entries encrypted with the current key. The GUI's Change dialog also
-checks for any visible encrypted entry, so a foreign `.enc` file can block
-that dialog. The backend writes the replacement marker to a temporary file
+absence of entries encrypted with the current key. Both interfaces ignore unrelated .enc files during
+password changes. Reset includes a Show password checkbox. At the CLI
+confirmation prompt, only y or yes confirms reset. Enter cancels it.
+The backend writes the replacement marker to a temporary file
 before replacing the existing marker; a failed replacement leaves the old marker
 available. The existing salt is retained during a password change.
 
@@ -251,10 +252,16 @@ python -m PyInstaller --name FlashLock flashlock_cli.py
   entries and `.app` bundles keep their names.
 - Encrypted names are longer than the originals. The file system can reject
   them if they exceed its name or path length limits.
-The Windows CI job runs the CLI and frontend suites. Several backend tests exercise
-POSIX permission bits, symbolic links, or the POSIX hard-link fallback. Run the
-same two suites as Windows CI with:
+- Keep encrypted names unchanged. If a valid encrypted file is found under
+  an unrecognized name in a scanned folder, restore its original encrypted
+  name from a backup. The program cannot reconstruct a lost name.
+- Keep backups of both metadata files. Files moved outside the scanned tree,
+  damaged tokens and excluded folders may evade detection.
+- For hard links, only the selected entry is removed. Other names may still
+  expose plaintext. Restored files are independent copies.
 
-```bash
-python -m pytest -v tests/test_cli.py tests/test_frontend.py
-```
+## Platform checks
+
+Run python -m pytest -q -rs to see skipped filesystem checks. Native links
+require filesystem support and sufficient permissions. Windows CI runs the
+entire suite. The optional Windows packaging check also needs pywinpty.
