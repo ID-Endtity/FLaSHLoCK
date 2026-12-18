@@ -31,7 +31,7 @@ PROTECTED_NAMES = {
     "flashlock.py", "flashlock_cli.py", "flashlock_frontend.py",
     "flashlock_backend.py", "frontend.py", "backend.py",
     "README.md", "requirements.txt", "build.sh",
-    "test_backend.py", "test_password_change.py",
+    "test_backend.py", "test_password_change.py", "test_cli.py",
     "FlashLock.app",
 }
 

@@ -46,7 +46,7 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 | Metadata restoration | ✅ Implemented | Regular-file permissions and timestamps, plus symbolic links, are restored. |
 | Secure deletion | ⚠️ Best effort | The original is overwritten before removal; SSD/USB wear-leveling prevents a guarantee. |
 | Password change | ✅ Implemented | Requires the current password and no encrypted files; files stay decrypted afterward. |
-| Automated tests | ✅ Present | Two pytest modules cover backend behavior and password changes. Run the command below for the current pass count. |
+| Automated tests | ✅ Present | Pytest covers backend behavior, password changes, and the CLI. Run the command below for the current pass count. |
 | Windows executable | ⚠️ Unverified | README documents a PyInstaller command, but no Windows build or runtime test is included here. |
 | Folder-name encryption | ❌ Not implemented | Folder names and directory structure stay visible. |
 | CLI | ✅ Implemented | See the command-line section below. |
@@ -54,7 +54,7 @@ the inside (salt → PBKDF2 → key → AES + HMAC). For real secrets, use VeraC
 To check the tests locally:
 
 ```bash
-pytest test_backend.py test_password_change.py -v
+pytest test_backend.py test_password_change.py test_cli.py -v
 ```
 
 ## How it works
@@ -130,7 +130,7 @@ available. The existing salt is retained during a password change.
 ## Run the tests
 
 ```bash
-pytest test_backend.py test_password_change.py -v
+pytest test_backend.py test_password_change.py test_cli.py -v
 ```
 
 ## Code documentation
@@ -171,5 +171,5 @@ The original `test_permissions_preserved` checks Unix mode `0755`, which is not
 represented the same way on Windows. To run the other backend tests on Windows:
 
 ```bash
-pytest test_backend.py test_password_change.py -v -k "not test_permissions_preserved"
+pytest test_backend.py test_password_change.py test_cli.py -v -k "not test_permissions_preserved"
 ```
